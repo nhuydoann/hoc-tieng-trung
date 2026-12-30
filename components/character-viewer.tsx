@@ -74,7 +74,9 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
       shadow.rotation.x = -Math.PI / 2;
       body.add(shadow);
 
-      const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+      const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
+      const gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0 });
+      const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
       if (url) {
         const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
@@ -96,7 +98,7 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
           geometry.setAttribute("normal", new THREE.BufferAttribute(part.normals, 3));
           geometry.setAttribute("color", new THREE.BufferAttribute(part.colors.map(toLinear), 3));
           geometry.setIndex(new THREE.BufferAttribute(part.indices, 1));
-          group.add(new THREE.Mesh(geometry, skin));
+          group.add(new THREE.Mesh(geometry, part.finish === "gloss" ? gloss : part.finish === "flat" ? flat : skin));
         }
       }
       setBusy(false);
@@ -125,6 +127,8 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
           if (object instanceof THREE.Mesh) object.geometry.dispose();
         });
         skin.dispose();
+        gloss.dispose();
+        flat.dispose();
         shadowMaterial.dispose();
         shadowMap.dispose();
         renderer.dispose();

@@ -30,6 +30,7 @@ export type Group = "body" | "base" | "face";
 // Một mảnh bề mặt đã nặn xong. colors là màu sRGB 0..1 cho từng điểm.
 export type Mesh = {
   group: Group;
+  finish?: "gloss" | "flat"; // gloss = bóng như mắt, flat = đốm sáng trắng. Bỏ trống = da, vải
   positions: Float32Array;
   normals: Float32Array;
   colors: Float32Array;
