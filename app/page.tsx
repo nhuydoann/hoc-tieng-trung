@@ -1,10 +1,14 @@
+import AccountPanel from "../components/account-panel";
+
 export default function HomePage() {
   return (
-    <main style={{ textAlign: "center", padding: "96px 24px" }}>
-      <h1 lang="zh-CN" style={{ fontSize: 64, margin: 0 }}>
+    <div style={{ textAlign: "center", padding: "32px 0" }}>
+      <h1 lang="zh-CN" style={{ fontSize: 56, margin: "0 0 24px" }}>
         你好！
       </h1>
-      <p style={{ fontSize: 20 }}>Xin chào! Trang web đầu tiên đã chạy.</p>
-    </main>
+      <div style={{ textAlign: "left" }}>
+        <AccountPanel />
+      </div>
+    </div>
   );
 }
