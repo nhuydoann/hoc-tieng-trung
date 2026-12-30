@@ -4,6 +4,7 @@ import { useProfile } from "../lib/use-profile";
 import LearningHome from "./learning-home";
 import SignInForm from "./sign-in-form";
 import Dashboard from "./dashboard";
+import CharacterProfile from "./character-profile";
 
 export default function AccountPanel({ dashboard = false, home = false }: { dashboard?: boolean; home?: boolean }) {
   const { loading, profile, error, load, signOut } = useProfile();
@@ -22,6 +23,16 @@ export default function AccountPanel({ dashboard = false, home = false }: { dash
   if (!profile) return <SignInForm onDone={load} />;
 
   if (home && profile.status === "approved") return <LearningHome profile={profile} />;
+
+  if (dashboard && profile.status === "approved" && profile.role === "student")
+    return (
+      <div className="account">
+        <h1>Account</h1>
+        <CharacterProfile name={profile.full_name} />
+        <Dashboard role={profile.role} />
+        <button className="button secondary" onClick={signOut}>Đăng xuất</button>
+      </div>
+    );
 
   return (
     <div className="form">

@@ -132,3 +132,55 @@ fieldset { border: 1px solid #F8CBD9; border-radius: 8px; }
 summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .submission { border-top: 1px solid #F8CBD9; padding: 12px 0; }
 .card p.text { white-space: pre-wrap; overflow-wrap: anywhere; color: #2F2B25; }
+
+.account { display: flex; flex-direction: column; gap: 16px; max-width: 860px; margin: 0 auto; }
+.account h1 { margin: 0; }
+.profile { display: flex; flex-wrap: wrap; gap: 16px; }
+.profile-side { flex: 1 1 210px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 16px; border: 1px solid #F8CBD9; border-radius: 20px; }
+.profile-side h2, .profile-side p { margin: 0; }
+.profile-avatar { width: 128px; height: 128px; border-radius: 50%; overflow: hidden; border: 4px solid #F6ADC6; background: #FFF3F7; }
+.profile-avatar svg { width: 100%; height: 100%; }
+.stats { display: flex; gap: 8px; width: 100%; margin: 4px 0; }
+.stats div { flex: 1; padding: 8px; border-radius: 12px; background: #FFF3F7; }
+.stats dt { font-size: 12px; color: #6B6258; }
+.stats dd { margin: 0; font-size: 20px; font-weight: 700; }
+.xp { width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.xp-bar { height: 10px; border-radius: 99px; background: #FFE4EC; }
+.profile-stage { flex: 2 1 300px; display: flex; flex-direction: column; gap: 10px; }
+.profile-stage > p { margin: 0; font-size: 13px; text-align: center; }
+.scene { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 340px; padding-bottom: 14px; overflow: hidden; border-radius: 20px; border: 1px solid #F8CBD9; background: linear-gradient(#DDF0FF 0 68%, #CDE9B5 68% 100%); }
+.scene .chibi { position: relative; width: 100%; max-width: 300px; height: 310px; }
+.scene-item { position: absolute; bottom: 92px; font-size: 56px; }
+.scene-item.tree { left: 6%; }
+.scene-item.house { right: 6%; }
+.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+
+/* Chuyển động của nhân vật */
+.chibi-arm.left { transform-origin: 77px 139px; transform: rotate(14deg); }
+.chibi-arm.right { transform-origin: 123px 139px; transform: rotate(-14deg); }
+.chibi-leg.left { transform-origin: 89px 186px; }
+.chibi-leg.right { transform-origin: 111px 186px; }
+.chibi-all { transform-origin: 100px 236px; }
+.chibi-head { transform-origin: 100px 130px; }
+.chibi-eyes { transform-origin: 100px 94px; }
+.idle .chibi-all { animation: breathe 3s ease-in-out infinite; }
+.idle .chibi-eyes { animation: blink 4s infinite; }
+.wave .chibi-arm.right { animation: wave 0.7s ease-in-out infinite alternate; }
+.wave .chibi-head { animation: tilt 1.4s ease-in-out infinite alternate; }
+.dance .chibi-all { animation: dance 0.9s ease-in-out infinite; }
+.dance .chibi-arm.left { animation: dance-left 0.9s ease-in-out infinite; }
+.dance .chibi-arm.right { animation: dance-right 0.9s ease-in-out infinite; }
+.sit .chibi-all { transform: translateY(24px); }
+.sit .chibi-leg.left { transform: rotate(22deg) scaleY(0.55); }
+.sit .chibi-leg.right { transform: rotate(-22deg) scaleY(0.55); }
+.sit .chibi-head { animation: tilt 3s ease-in-out infinite alternate; }
+.sleep .chibi-all { transform-origin: 100px 150px; transform: translateX(14px) rotate(-90deg); }
+.chibi-zzz { animation: zzz 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: translateY(-3px); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes wave { from { transform: rotate(-125deg); } to { transform: rotate(-165deg); } }
+@keyframes tilt { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes dance { 0%, 100% { transform: rotate(-7deg); } 25%, 75% { transform: translateY(-14px); } 50% { transform: rotate(7deg); } }
+@keyframes dance-left { 0%, 100% { transform: rotate(140deg); } 50% { transform: rotate(30deg); } }
+@keyframes dance-right { 0%, 100% { transform: rotate(-30deg); } 50% { transform: rotate(-140deg); } }
+@keyframes zzz { 0% { opacity: 0; transform: translateY(12px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
