@@ -23,7 +23,7 @@ export default function SignInForm({ onDone }: { onDone?: () => void }) {
       });
       if (error) setError(viError(error.message));
       else if (onDone) onDone();
-      else router.push("/tai-khoan");
+      else router.push("/");
     } catch (err) {
       setError(viError((err as Error).message));
     }

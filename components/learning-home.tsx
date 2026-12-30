@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { getSupabase, viError } from "../lib/supabase";
+import type { Profile } from "../lib/use-profile";
+
+export default function LearningHome({ profile }: { profile: Profile }) {
+  return profile.role === "teacher" ? <TeacherHome name={profile.full_name} /> : <StudentHome name={profile.full_name} />;
+}
+
+function Card({ title, badge, children }: { title: string; badge?: string; children: ReactNode }) {
+  return (
+    <section className="card">
+      <h3>
+        {title} {badge && <span className="badge">{badge}</span>}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function Welcome({ name, children }: { name: string; children: ReactNode }) {
+  const initial = (name.trim().split(/\s+/).pop() || "?").charAt(0).toUpperCase();
+  return (
+    <div className="welcome">
+      <div className="avatar" aria-hidden="true">{initial}</div>
+      <div>
+        <h1>Xin chào, {name || "bạn"}!</h1>
+        <p>{children}</p>
+      </div>
+    </div>
+  );
+}
+
+function Rows({ items }: { items: { label: string; href?: string }[] }) {
+  return (
+    <ul className="rows">
+      {items.map((item) => (
+        <li key={item.label}>
+          <span>{item.label}</span>
+          {item.href ? <Link href={item.href}>Mở</Link> : <span className="muted">Chưa mở</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StudentHome({ name }: { name: string }) {
+  return (
+    <div className="home">
+      <Welcome name={name}>Nhân vật: chưa có · Level: chưa có · HSK: chưa có</Welcome>
+      <Card title="Học tiếp" badge="Chưa mở">
+        <p>Giáo trình, bài gần nhất và tiến độ sẽ hiện ở đây khi có bài học.</p>
+        <Link className="button" href="/notebook">Vào Notebook</Link>
+      </Card>
+      <Card title="Việc hôm nay" badge="Chưa mở">
+        <Rows
+          items={[
+            { label: "Bài học cần hoàn thành", href: "/notebook" },
+            { label: "Bài tập chưa nộp", href: "/notebook?tab=homework" },
+            { label: "Flashcard cần ôn", href: "/flashcard" },
+            { label: "Nhiệm vụ game mới", href: "/game" },
+          ]}
+        />
+      </Card>
+      <Card title="Tổng quan học tập" badge="Chưa mở">
+        <Rows items={[{ label: "Từ đã học" }, { label: "Từ đã ghi nhớ" }, { label: "Bài đã hoàn thành" }, { label: "Ngày học liên tiếp" }]} />
+      </Card>
+      <Card title="Mini World" badge="Sắp có">
+        <div className="world" aria-hidden="true">🏡 🌳 🏪</div>
+        <p>Hình minh họa. Nhân vật, Level và Coins chưa có.</p>
+        <Link className="button secondary" href="/game">Vào Game</Link>
+      </Card>
+    </div>
+  );
+}
+
+function TeacherHome({ name }: { name: string }) {
+  const [counts, setCounts] = useState<{ approved: number; pending: number } | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const count = (status: string) =>
+      getSupabase()
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "student")
+        .eq("status", status);
+
+    Promise.all([count("approved"), count("pending")])
+      .then(([a, p]) => {
+        const failed = a.error || p.error;
+        if (failed) setError(viError(failed.message));
+        else setCounts({ approved: a.count ?? 0, pending: p.count ?? 0 });
+      })
+      .catch((err: Error) => setError(viError(err.message)));
+  }, []);
+
+  return (
+    <div className="home">
+      <Welcome name={name}>Giáo viên</Welcome>
+      {error && <p className="error" role="alert">{error}</p>}
+      <Card title="Học viên đã duyệt">
+        <p className="number">{counts ? counts.approved : "…"}</p>
+      </Card>
+      <Card title="Tài khoản chờ duyệt">
+        <p className="number">{counts ? counts.pending : "…"}</p>
+        <Link className="button" href="/duyet-hoc-vien">Duyệt học viên</Link>
+      </Card>
+      <Card title="Bài tập cần chấm" badge="Chưa mở">
+        <Link href="/notebook?tab=homework">Vào Homework</Link>
+      </Card>
+      <Card title="Tình hình lớp" badge="Chưa mở">
+        <p>Sẽ có khi học viên bắt đầu học.</p>
+      </Card>
+      <Card title="Chương và nội dung" badge="Chưa mở">
+        <Link href="/notebook">Vào Notebook</Link>
+      </Card>
+    </div>
+  );
+}

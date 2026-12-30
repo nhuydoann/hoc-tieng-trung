@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const materials = ["Bài khóa", "Từ vựng", "Ngữ pháp", "Kiến thức mở rộng", "Bài luyện tập trong bài học"];
 
 export default function NotebookPage() {
   const [tab, setTab] = useState<"materials" | "homework">("materials");
+
+  useEffect(() => {
+    if (window.location.search.includes("tab=homework")) setTab("homework");
+  }, []);
 
   return (
     <>

@@ -1,12 +1,17 @@
+import Link from "next/link";
+
 const sections = {
   student: ["Tiến độ học", "Điểm bài tập và bài test", "Từ vựng và ngữ pháp cần ôn", "XP, Coins và thành tích"],
-  teacher: ["Duyệt học viên", "Quản lý bài học", "Mở khóa chương", "Tiến độ học viên"],
+  teacher: ["Quản lý bài học", "Mở khóa chương", "Tiến độ học viên"],
 };
 
 export default function Dashboard({ role }: { role: "student" | "teacher" }) {
   return (
     <section className="cards">
       <h2>Dashboard</h2>
+      {role === "teacher" && (
+        <Link className="button" href="/duyet-hoc-vien">Duyệt học viên</Link>
+      )}
       {sections[role].map((title) => (
         <div className="card" key={title}>
           <h3>{title}</h3>

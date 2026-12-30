@@ -1,53 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { getSupabase, viError } from "../lib/supabase";
+import { useProfile } from "../lib/use-profile";
+import LearningHome from "./learning-home";
 import SignInForm from "./sign-in-form";
 import Dashboard from "./dashboard";
 
-type Profile = {
-  full_name: string;
-  role: "student" | "teacher";
-  status: "pending" | "approved" | "disabled";
-};
-
-export default function AccountPanel({ dashboard = false }: { dashboard?: boolean }) {
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const supabase = getSupabase();
-      const { data: auth } = await supabase.auth.getSession();
-      if (!auth.session) {
-        setProfile(null);
-      } else {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("full_name, role, status")
-          .eq("id", auth.session.user.id)
-          .single();
-        if (error) setError(viError(error.message));
-        else setProfile(data as Profile);
-      }
-    } catch (err) {
-      setError(viError((err as Error).message));
-    }
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  async function signOut() {
-    await getSupabase().auth.signOut();
-    setProfile(null);
-    setError("");
-  }
+export default function AccountPanel({ dashboard = false, home = false }: { dashboard?: boolean; home?: boolean }) {
+  const { loading, profile, error, load, signOut } = useProfile();
 
   if (loading) return <p>Đang tải…</p>;
 
@@ -61,6 +20,8 @@ export default function AccountPanel({ dashboard = false }: { dashboard?: boolea
     );
 
   if (!profile) return <SignInForm onDone={load} />;
+
+  if (home && profile.status === "approved") return <LearningHome profile={profile} />;
 
   return (
     <div className="form">

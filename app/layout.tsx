@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import "./globals.css";
 import Menu from "./menu";
 
@@ -19,7 +20,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <div className="shell">
           <Menu />
-          <main className="content">{children}</main>
+          <main className="content">
+            <Link href="/" className="brand">
+              <span lang="zh-CN">你好</span> Learning Home
+            </Link>
+            {children}
+          </main>
         </div>
       </body>
     </html>

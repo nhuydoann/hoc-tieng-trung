@@ -26,7 +26,7 @@ export default function SignUpPage() {
       });
       if (error) setError(viError(error.message));
       else if (!data.session) setError("Đã tạo tài khoản. Hãy kiểm tra email rồi đăng nhập.");
-      else router.push("/tai-khoan");
+      else router.push("/");
     } catch (err) {
       setError(viError((err as Error).message));
     }
