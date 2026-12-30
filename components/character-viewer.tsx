@@ -55,13 +55,21 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
         const file = await new GLTFLoader().loadAsync(url);
         body.add(file.scene);
       } else {
+        const groups = new Map<string, InstanceType<typeof THREE.Group>>();
         for (const part of bodyParts(gender, ratio)) {
+          let group = groups.get(part.group);
+          if (!group) {
+            group = new THREE.Group();
+            group.name = part.group;
+            groups.set(part.group, group);
+            body.add(group);
+          }
           const paint = material(paints[part.paint]);
           if (part.kind === "ball") {
             const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), paint);
             mesh.scale.set(...part.size);
             mesh.position.set(...part.at);
-            body.add(mesh);
+            group.add(mesh);
           } else if (part.kind === "limb") {
             const from = new THREE.Vector3(...part.from);
             const to = new THREE.Vector3(...part.to);
@@ -69,12 +77,12 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
             const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(part.radius, line.length(), 8, 20), paint);
             mesh.position.copy(from).add(to).multiplyScalar(0.5);
             mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), line.normalize());
-            body.add(mesh);
+            group.add(mesh);
           } else {
             const mesh = new THREE.Mesh(new THREE.CylinderGeometry(part.topRadius, part.bottomRadius, part.top - part.bottom, 40), paint);
-            mesh.position.y = (part.top + part.bottom) / 2;
+            mesh.position.set(part.x, (part.top + part.bottom) / 2, 0);
             mesh.scale.z = part.depth;
-            body.add(mesh);
+            group.add(mesh);
           }
         }
       }
