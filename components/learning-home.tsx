@@ -39,7 +39,7 @@ function Rows({ items }: { items: { label: string; href?: string }[] }) {
       {items.map((item) => (
         <li key={item.label}>
           <span>{item.label}</span>
-          {item.href ? <Link href={item.href}>Mở</Link> : <span className="muted">Chưa mở</span>}
+          {item.href ? <Link href={item.href}>Đi tới ›</Link> : <span className="muted">Chưa mở</span>}
         </li>
       ))}
     </ul>
