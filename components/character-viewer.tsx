@@ -49,13 +49,13 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
       rim.position.set(-4, 1, -2);
       scene.add(sun, rim);
       const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-      camera.position.set(0, 1.55, 7.2);
-      camera.lookAt(0, 1.55, 0);
+      camera.position.set(0, 1.4, 7.2);
+      camera.lookAt(0, 1.4, 0);
 
       const model = new THREE.Group(); // nghiêng quanh giữa người
       const body = new THREE.Group();
-      model.position.y = 1.5;
-      body.position.y = -1.5;
+      model.position.y = 1.35;
+      body.position.y = -1.35;
       model.add(body);
       scene.add(model);
 
