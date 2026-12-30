@@ -18,6 +18,11 @@ export const words = {
   rank: ["段位", "duànwèi", "Hạng"],
   xp: ["经验", "jīngyàn", "Kinh nghiệm"],
   coins: ["金币", "jīnbì", "Xu"],
+  character: ["角色", "juésè", "Nhân vật"],
+  female: ["女生", "nǚshēng", "Nữ"],
+  male: ["男生", "nánshēng", "Nam"],
+  gameCharacter: ["游戏角色", "yóuxì juésè", "Nhân vật trong game"],
+  homeCharacter: ["主页角色", "zhǔyè juésè", "Nhân vật trang chủ"],
 } as const;
 
 export type WordKey = keyof typeof words;

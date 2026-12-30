@@ -10,6 +10,7 @@ export default function Dashboard({ role }: { role: "student" | "teacher" }) {
   return (
     <section className="cards">
       <h2><Zh w="dashboard" /></h2>
+      <Link className="button secondary" href="/nhan-vat">Xem thử nhân vật 3D</Link>
       {role === "student" && (
         <Link className="button" href="/notebook?tab=homework">Xem điểm và nhận xét bài tập</Link>
       )}
