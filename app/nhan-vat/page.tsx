@@ -14,7 +14,7 @@ export default function CharacterPage() {
   return (
     <div className="account">
       <h1><Zh w="character" /></h1>
-      <p>Bản xem thử giai đoạn 1: thân tạm bằng hình khối, chưa có tóc và quần áo. Chưa lưu gì.</p>
+      <p>Bản xem thử giai đoạn 1: thân tạm, chưa có tóc và quần áo. Chưa lưu gì.</p>
       <div className="tabs">
         {(["female", "male"] as const).map((g) => (
           <button key={g} type="button" className={style(gender === g)} aria-pressed={gender === g} onClick={() => setGender(g)}>

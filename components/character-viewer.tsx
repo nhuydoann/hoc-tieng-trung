@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { bodyParts, paints } from "../lib/character3d/body";
 import { bodyModels } from "../lib/character3d/models";
-import type { Gender, Ratio } from "../lib/character3d/types";
+import { sculpt } from "../lib/character3d/sculpt";
+import type { Gender, Mesh, Ratio } from "../lib/character3d/types";
+
+// Nặn một lần rồi nhớ lại, đổi qua đổi lại không phải chờ
+const sculpted = new Map<string, Mesh[]>();
+
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 type Turn = { x: number; y: number };
 
@@ -12,14 +17,23 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
   const turn = useRef<Turn>({ x: 0, y: 0 }); // giữ góc xoay khi đổi nhân vật
   const redraw = useRef(() => {});
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     let cleanup = () => {};
     setError("");
+    setBusy(true);
 
     async function start() {
       const THREE = await import("three");
+      const url = bodyModels[gender][ratio];
+      const key = `${gender}-${ratio}`;
+      if (!url && !sculpted.has(key)) {
+        await new Promise((done) => setTimeout(done, 30)); // để chữ "Đang nặn" kịp hiện
+        if (cancelled) return;
+        sculpted.set(key, sculpt(gender, ratio));
+      }
       const host = box.current;
       if (cancelled || !host) return;
 
@@ -28,10 +42,12 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
       host.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      scene.add(new THREE.HemisphereLight("#ffffff", "#e8c9c0", 2.4));
-      const sun = new THREE.DirectionalLight("#ffffff", 1.2);
-      sun.position.set(2, 4, 5);
-      scene.add(sun);
+      scene.add(new THREE.HemisphereLight("#ffffff", "#e8c9c0", 2.3));
+      const sun = new THREE.DirectionalLight("#ffffff", 1.25);
+      sun.position.set(2, 3, 5);
+      const rim = new THREE.DirectionalLight("#ffe3dc", 0.5);
+      rim.position.set(-4, 1, -2);
+      scene.add(sun, rim);
       const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
       camera.position.set(0, 1.55, 7.2);
       camera.lookAt(0, 1.55, 0);
@@ -43,20 +59,31 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
       model.add(body);
       scene.add(model);
 
-      const materials = new Map<string, InstanceType<typeof THREE.MeshStandardMaterial>>();
-      const material = (color: string) => {
-        if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
-        return materials.get(color)!;
-      };
+      // Bóng mềm dưới chân
+      const spot = document.createElement("canvas");
+      spot.width = spot.height = 128;
+      const pen = spot.getContext("2d")!;
+      const fade = pen.createRadialGradient(64, 64, 4, 64, 64, 64);
+      fade.addColorStop(0, "rgba(150, 90, 75, 0.35)");
+      fade.addColorStop(1, "rgba(150, 90, 75, 0)");
+      pen.fillStyle = fade;
+      pen.fillRect(0, 0, 128, 128);
+      const shadowMap = new THREE.CanvasTexture(spot);
+      const shadowMaterial = new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false });
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.8), shadowMaterial);
+      shadow.rotation.x = -Math.PI / 2;
+      body.add(shadow);
 
-      const url = bodyModels[gender][ratio];
+      const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+
       if (url) {
         const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
         const file = await new GLTFLoader().loadAsync(url);
         body.add(file.scene);
       } else {
+        const meshes = sculpted.get(key)!;
         const groups = new Map<string, InstanceType<typeof THREE.Group>>();
-        for (const part of bodyParts(gender, ratio)) {
+        for (const part of meshes) {
           let group = groups.get(part.group);
           if (!group) {
             group = new THREE.Group();
@@ -64,28 +91,15 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
             groups.set(part.group, group);
             body.add(group);
           }
-          const paint = material(paints[part.paint]);
-          if (part.kind === "ball") {
-            const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), paint);
-            mesh.scale.set(...part.size);
-            mesh.position.set(...part.at);
-            group.add(mesh);
-          } else if (part.kind === "limb") {
-            const from = new THREE.Vector3(...part.from);
-            const to = new THREE.Vector3(...part.to);
-            const line = to.clone().sub(from);
-            const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(part.radius, line.length(), 8, 20), paint);
-            mesh.position.copy(from).add(to).multiplyScalar(0.5);
-            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), line.normalize());
-            group.add(mesh);
-          } else {
-            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(part.topRadius, part.bottomRadius, part.top - part.bottom, 40), paint);
-            mesh.position.set(part.x, (part.top + part.bottom) / 2, 0);
-            mesh.scale.z = part.depth;
-            group.add(mesh);
-          }
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute("position", new THREE.BufferAttribute(part.positions, 3));
+          geometry.setAttribute("normal", new THREE.BufferAttribute(part.normals, 3));
+          geometry.setAttribute("color", new THREE.BufferAttribute(part.colors.map(toLinear), 3));
+          geometry.setIndex(new THREE.BufferAttribute(part.indices, 1));
+          group.add(new THREE.Mesh(geometry, skin));
         }
       }
+      setBusy(false);
 
       const draw = () => {
         model.rotation.set(turn.current.x, turn.current.y, 0);
@@ -110,7 +124,9 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
         scene.traverse((object) => {
           if (object instanceof THREE.Mesh) object.geometry.dispose();
         });
-        materials.forEach((m) => m.dispose());
+        skin.dispose();
+        shadowMaterial.dispose();
+        shadowMap.dispose();
         renderer.dispose();
         renderer.domElement.remove();
       };
@@ -153,6 +169,7 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
         onPointerUp={() => (last.current = null)}
         onPointerCancel={() => (last.current = null)}
       />
+      {busy && !error && <p role="status">Đang nặn nhân vật…</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="button secondary" onClick={() => face(0)}>Trước</button>

@@ -23,15 +23,15 @@ export type Appearance = {
 export type AccountAvatar = "girl" | "cat" | "blossom";
 
 export type Vec3 = [number, number, number];
-export type Paint = "skin" | "cloth" | "eye" | "shine" | "lip" | "blush";
 
-// Nhóm của từng hình khối, để sau này gắn hoặc thay riêng:
-// head = gắn tóc, face = thay biểu cảm, body = thân, base = đồ lót nền (bị quần áo che/thay)
-export type Group = "head" | "face" | "body" | "base";
+// body = da liền một khối, base = đồ lót nền (sau này quần áo thay), face = mắt mày miệng (sau này đổi biểu cảm)
+export type Group = "body" | "base" | "face";
 
-// Hình khối tạm. Sau này model GLB sẽ thay toàn bộ danh sách này.
-export type Part = { group: Group; paint: Paint } & (
-  | { kind: "ball"; at: Vec3; size: Vec3 }
-  | { kind: "limb"; from: Vec3; to: Vec3; radius: number }
-  | { kind: "trunk"; x: number; bottom: number; top: number; bottomRadius: number; topRadius: number; depth: number }
-);
+// Một mảnh bề mặt đã nặn xong. colors là màu sRGB 0..1 cho từng điểm.
+export type Mesh = {
+  group: Group;
+  positions: Float32Array;
+  normals: Float32Array;
+  colors: Float32Array;
+  indices: Uint32Array;
+};
