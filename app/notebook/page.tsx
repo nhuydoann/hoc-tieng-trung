@@ -1,5 +1,6 @@
 "use client";
 
+import Zh from "../../components/zh";
 import { useEffect, useState } from "react";
 import Homework from "../../components/homework";
 
@@ -14,13 +15,13 @@ export default function NotebookPage() {
 
   return (
     <>
-      <h1>Notebook</h1>
+      <h1><Zh w="notebook" /></h1>
       <div className="tabs">
         <button className={tab === "materials" ? "button" : "button secondary"} aria-pressed={tab === "materials"} onClick={() => setTab("materials")}>
-          Lesson Materials
+          <Zh w="materials" />
         </button>
         <button className={tab === "homework" ? "button" : "button secondary"} aria-pressed={tab === "homework"} onClick={() => setTab("homework")}>
-          Homework
+          <Zh w="homework" />
         </button>
       </div>
       {tab === "materials" ? (

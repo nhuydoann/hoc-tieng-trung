@@ -1,5 +1,6 @@
 "use client";
 
+import Zh from "../components/zh";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useHomeworkCount } from "../lib/use-homework-count";
@@ -13,11 +14,11 @@ const icons = {
 };
 
 const items = [
-  { href: "/notebook", label: "Notebook", icon: icons.notebook },
-  { href: "/game", label: "Game", icon: icons.game },
-  { href: "/flashcard", label: "Flashcard", icon: icons.flashcard },
-  { href: "/test", label: "Test", icon: icons.test },
-  { href: "/tai-khoan", label: "Account", icon: icons.account },
+  { href: "/notebook", word: "notebook" as const, icon: icons.notebook },
+  { href: "/game", word: "game" as const, icon: icons.game },
+  { href: "/flashcard", word: "flashcard" as const, icon: icons.flashcard },
+  { href: "/test", word: "test" as const, icon: icons.test },
+  { href: "/tai-khoan", word: "account" as const, icon: icons.account },
 ];
 
 function Icon({ d }: { d: string }) {
@@ -44,7 +45,7 @@ export default function Menu() {
           className={path === item.href ? "active" : ""}
         >
           <Icon d={item.icon} />
-          <span>{item.label}</span>
+          <span><Zh w={item.word} /></span>
           {item.href === "/notebook" && pending > 0 && (
             <span className={pending > 1 ? "dot number" : "dot"} aria-label={`${pending} bài tập chưa nộp`}>
               {pending > 1 ? pending : ""}

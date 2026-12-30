@@ -1,3 +1,5 @@
+import Zh from "../components/zh";
+import WordToast from "../components/word-toast";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import "./globals.css";
@@ -22,9 +24,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Menu />
           <main className="content">
             <Link href="/" className="brand">
-              <span lang="zh-CN">你好</span> Learning Home
+              <span lang="zh-CN">你好</span> <Zh w="home" />
             </Link>
             {children}
+            <WordToast />
           </main>
         </div>
       </body>

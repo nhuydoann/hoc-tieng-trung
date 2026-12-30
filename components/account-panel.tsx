@@ -1,5 +1,6 @@
 "use client";
 
+import Zh from "./zh";
 import { useProfile } from "../lib/use-profile";
 import LearningHome from "./learning-home";
 import SignInForm from "./sign-in-form";
@@ -27,7 +28,7 @@ export default function AccountPanel({ dashboard = false, home = false }: { dash
   if (dashboard && profile.status === "approved" && profile.role === "student")
     return (
       <div className="account">
-        <h1>Account</h1>
+        <h1><Zh w="account" /></h1>
         <CharacterProfile name={profile.full_name} />
         <Dashboard role={profile.role} />
         <button className="button secondary" onClick={signOut}>Đăng xuất</button>

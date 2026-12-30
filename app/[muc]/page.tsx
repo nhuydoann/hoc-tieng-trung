@@ -1,7 +1,9 @@
-const titles: Record<string, string> = {
-  game: "Game",
-  flashcard: "Flashcard",
-  test: "Test",
+import Zh from "../../components/zh";
+import type { WordKey } from "../../lib/words";
+const titles: Record<string, WordKey> = {
+  game: "game",
+  flashcard: "flashcard",
+  test: "test",
 };
 
 export const dynamicParams = false;
@@ -18,7 +20,7 @@ export default async function SectionPage({
   const { muc } = await params;
   return (
     <>
-      <h1>{titles[muc]}</h1>
+      <h1><Zh w={titles[muc]} /></h1>
       <p>Phần này chưa làm xong.</p>
     </>
   );

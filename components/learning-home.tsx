@@ -1,5 +1,6 @@
 "use client";
 
+import Zh from "./zh";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { getSupabase, viError } from "../lib/supabase";
@@ -13,7 +14,7 @@ export default function LearningHome({ profile }: { profile: Profile }) {
   return profile.role === "teacher" ? <TeacherHome name={profile.full_name} /> : <StudentHome name={profile.full_name} />;
 }
 
-function Card({ title, badge, children }: { title: string; badge?: string; children: ReactNode }) {
+function Card({ title, badge, children }: { title: ReactNode; badge?: string; children: ReactNode }) {
   return (
     <section className="card">
       <h3>
@@ -60,32 +61,32 @@ function StudentHome({ name }: { name: string }) {
 
   return (
     <div className="home">
-      <Welcome name={name} character={character}>Level: chưa có · HSK: chưa có</Welcome>
+      <Welcome name={name} character={character}><Zh w="level" />: chưa có · HSK: chưa có</Welcome>
       <Card title="Học tiếp" badge="Chưa mở">
         <p>Giáo trình, bài gần nhất và tiến độ sẽ hiện ở đây khi có bài học.</p>
-        <Link className="button" href="/notebook">Vào Notebook</Link>
+        <Link className="button" href="/notebook">Vào <Zh w="notebook" /></Link>
       </Card>
       <Card title="Việc hôm nay">
         <Rows
           items={[
             { label: "Bài học cần hoàn thành" },
             { label: `Bài tập chưa nộp: ${pending}`, href: "/notebook?tab=homework" },
-            { label: "Flashcard cần ôn" },
-            { label: "Nhiệm vụ game mới" },
+            { label: "Thẻ từ cần ôn" },
+            { label: "Nhiệm vụ trò chơi mới" },
           ]}
         />
       </Card>
       <Card title="Tổng quan học tập" badge="Chưa mở">
         <Rows items={[{ label: "Từ đã học" }, { label: "Từ đã ghi nhớ" }, { label: "Bài đã hoàn thành" }, { label: "Ngày học liên tiếp" }]} />
       </Card>
-      <Card title="Mini World" badge="Sắp có">
+      <Card title={<Zh w="world" />} badge="Sắp có">
         <div className="world">
           <span aria-hidden="true">🌳</span>
           <Chibi c={character} label="Nhân vật của bạn" />
           <span aria-hidden="true">🏡</span>
         </div>
-        <p>Coins: {wallet ? wallet.coins : "…"} · Level chưa mở.</p>
-        <Link className="button secondary" href="/game">Vào Game</Link>
+        <p><Zh w="coins" />: {wallet ? wallet.coins : "…"} · <Zh w="level" /> chưa mở.</p>
+        <Link className="button secondary" href="/game">Vào <Zh w="game" /></Link>
       </Card>
     </div>
   );
@@ -137,13 +138,13 @@ function TeacherHome({ name }: { name: string }) {
       </Card>
       <Card title="Bài tập cần chấm">
         <p className="number">{toGrade ?? "…"}</p>
-        <Link className="button" href="/notebook?tab=homework">Vào Homework</Link>
+        <Link className="button" href="/notebook?tab=homework">Vào <Zh w="homework" /></Link>
       </Card>
       <Card title="Tình hình lớp" badge="Chưa mở">
         <p>Sẽ có khi học viên bắt đầu học.</p>
       </Card>
       <Card title="Chương và nội dung" badge="Chưa mở">
-        <Link href="/notebook">Vào Notebook</Link>
+        <Link href="/notebook">Vào <Zh w="notebook" /></Link>
       </Card>
     </div>
   );

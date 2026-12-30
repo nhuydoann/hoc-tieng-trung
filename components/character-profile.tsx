@@ -1,15 +1,16 @@
 "use client";
 
+import Zh from "./zh";
 import { useState } from "react";
 import { palettes, type Character } from "../lib/character";
 import { useCharacter } from "../lib/use-character";
 import Chibi, { type Action } from "./chibi";
 
-const actions: { id: Action; label: string }[] = [
-  { id: "wave", label: "👋 Wave" },
-  { id: "dance", label: "💃 Dance" },
-  { id: "sit", label: "🪑 Sit" },
-  { id: "sleep", label: "😴 Sleep" },
+const actions: { id: Exclude<Action, "idle">; icon: string }[] = [
+  { id: "wave", icon: "👋" },
+  { id: "dance", icon: "💃" },
+  { id: "sit", icon: "🪑" },
+  { id: "sleep", icon: "😴" },
 ];
 
 export default function CharacterProfile({ name }: { name: string }) {
@@ -36,11 +37,11 @@ export default function CharacterProfile({ name }: { name: string }) {
           <Chibi c={character} portrait label={`Avatar của ${name}`} />
         </div>
         <h2>{name || "bạn"}</h2>
-        <p className="muted">HSK: chưa có · Level: chưa có</p>
+        <p className="muted">HSK: chưa có · <Zh w="level" />: chưa có</p>
         <dl className="stats">
-          <div><dt>Rank</dt><dd>—</dd></div>
-          <div><dt>XP</dt><dd>{wallet ? wallet.xp : "…"}</dd></div>
-          <div><dt>Coins</dt><dd>{wallet ? wallet.coins : "…"}</dd></div>
+          <div><dt><Zh w="rank" /></dt><dd>—</dd></div>
+          <div><dt><Zh w="xp" /></dt><dd>{wallet ? wallet.xp : "…"}</dd></div>
+          <div><dt><Zh w="coins" /></dt><dd>{wallet ? wallet.coins : "…"}</dd></div>
         </dl>
         {error && <p className="error" role="alert">{error}</p>}
         {!draft && (
@@ -49,8 +50,8 @@ export default function CharacterProfile({ name }: { name: string }) {
           </button>
         )}
         <div className="xp">
-          <div className="xp-bar" role="progressbar" aria-label="XP" aria-valuetext="Chưa có XP" />
-          <p className="muted">Level, Rank và cách kiếm XP, Coins chưa mở.</p>
+          <div className="xp-bar" role="progressbar" aria-label="Kinh nghiệm" aria-valuetext="Chưa có kinh nghiệm" />
+          <p className="muted">Cấp độ, hạng và cách kiếm kinh nghiệm, xu chưa mở.</p>
         </div>
       </div>
       <div className="profile-stage">
@@ -68,7 +69,7 @@ export default function CharacterProfile({ name }: { name: string }) {
               aria-pressed={action === a.id}
               onClick={() => setAction(action === a.id ? "idle" : a.id)}
             >
-              {a.label}
+              {a.icon} <Zh w={a.id} />
             </button>
           ))}
         </div>
