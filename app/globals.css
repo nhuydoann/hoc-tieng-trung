@@ -1,7 +1,7 @@
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  background: #FAF7F0;
+  background: #FFFFFF;
   color: #2F2B25;
   font-family: system-ui, sans-serif;
 }
@@ -13,8 +13,8 @@ body {
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  background: #F1EBDD;
-  border-right: 1px solid #E3DAC8;
+  background: #FFE4EC;
+  border-right: 1px solid #F8CBD9;
 }
 .menu a {
   display: flex;
@@ -26,7 +26,7 @@ body {
   text-decoration: none;
   white-space: nowrap;
 }
-.menu a.active { background: #8A5A2B; color: #FFFFFF; }
+.menu a.active { background: #F6ADC6; color: #3D1F2B; font-weight: 600; }
 .content { flex: 1; min-width: 0; padding: 24px; }
 
 @media (max-width: 700px) {
@@ -37,6 +37,6 @@ body {
     overflow-x: auto;
     padding: 8px;
     border-right: none;
-    border-bottom: 1px solid #E3DAC8;
+    border-bottom: 1px solid #F8CBD9;
   }
 }
