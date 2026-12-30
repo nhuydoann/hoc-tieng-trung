@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { defaultCharacter } from "../lib/character";
+import { palettes, type Character } from "../lib/character";
+import { useCharacter } from "../lib/use-character";
 import Chibi, { type Action } from "./chibi";
 
 const actions: { id: Action; label: string }[] = [
@@ -13,7 +14,20 @@ const actions: { id: Action; label: string }[] = [
 
 export default function CharacterProfile({ name }: { name: string }) {
   const [action, setAction] = useState<Action>("idle");
-  const character = defaultCharacter;
+  const { character: saved, wallet, error, save } = useCharacter();
+  const [draft, setDraft] = useState<Character | null>(null);
+  const [saveError, setSaveError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const character = draft ?? saved;
+
+  async function onSave() {
+    if (!draft) return;
+    setBusy(true);
+    const message = await save(draft);
+    setSaveError(message);
+    if (!message) setDraft(null);
+    setBusy(false);
+  }
 
   return (
     <section className="profile" aria-label="Hồ sơ nhân vật">
@@ -25,11 +39,18 @@ export default function CharacterProfile({ name }: { name: string }) {
         <p className="muted">HSK: chưa có · Level: chưa có</p>
         <dl className="stats">
           <div><dt>Rank</dt><dd>—</dd></div>
-          <div><dt>Coins</dt><dd>—</dd></div>
+          <div><dt>XP</dt><dd>{wallet ? wallet.xp : "…"}</dd></div>
+          <div><dt>Coins</dt><dd>{wallet ? wallet.coins : "…"}</dd></div>
         </dl>
+        {error && <p className="error" role="alert">{error}</p>}
+        {!draft && (
+          <button type="button" className="button secondary" disabled={!wallet} onClick={() => setDraft(saved)}>
+            Đổi ngoại hình
+          </button>
+        )}
         <div className="xp">
           <div className="xp-bar" role="progressbar" aria-label="XP" aria-valuetext="Chưa có XP" />
-          <p className="muted">XP, Level, Rank và Coins chưa mở.</p>
+          <p className="muted">Level, Rank và cách kiếm XP, Coins chưa mở.</p>
         </div>
       </div>
       <div className="profile-stage">
@@ -51,7 +72,31 @@ export default function CharacterProfile({ name }: { name: string }) {
             </button>
           ))}
         </div>
-        <p className="muted">Bấm lại nút đang chọn để đứng yên. Đây là nhân vật mặc định.</p>
+        <p className="muted">Bấm lại nút đang chọn để đứng yên.</p>
+        {draft && (
+          <div className="card stack">
+            <h3>Đổi ngoại hình</h3>
+            {(Object.keys(palettes) as (keyof typeof palettes)[]).map((part) => (
+              <fieldset key={part} className="swatches">
+                <legend>{palettes[part].label}</legend>
+                {palettes[part].colors.map((color, i) => (
+                  <button
+                    key={color}
+                    type="button"
+                    className="swatch"
+                    style={{ background: color }}
+                    aria-label={`${palettes[part].label} ${i + 1}`}
+                    aria-pressed={draft[part] === color}
+                    onClick={() => setDraft({ ...draft, [part]: color })}
+                  />
+                ))}
+              </fieldset>
+            ))}
+            {saveError && <p className="error" role="alert">{saveError}</p>}
+            <button type="button" className="button" onClick={onSave} disabled={busy}>{busy ? "Đang lưu…" : "Lưu nhân vật"}</button>
+            <button type="button" className="button secondary" onClick={() => { setDraft(null); setSaveError(""); }}>Hủy</button>
+          </div>
+        )}
       </div>
     </section>
   );

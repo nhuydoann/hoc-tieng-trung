@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { getSupabase, viError } from "../lib/supabase";
 import type { Profile } from "../lib/use-profile";
+import Chibi from "./chibi";
+import { useCharacter } from "../lib/use-character";
+import type { Character } from "../lib/character";
 import { useHomeworkCount } from "../lib/use-homework-count";
 
 export default function LearningHome({ profile }: { profile: Profile }) {
@@ -21,11 +24,15 @@ function Card({ title, badge, children }: { title: string; badge?: string; child
   );
 }
 
-function Welcome({ name, children }: { name: string; children: ReactNode }) {
+function Welcome({ name, character, children }: { name: string; character?: Character; children: ReactNode }) {
   const initial = (name.trim().split(/\s+/).pop() || "?").charAt(0).toUpperCase();
   return (
     <div className="welcome">
-      <div className="avatar" aria-hidden="true">{initial}</div>
+      {character ? (
+        <div className="avatar"><Chibi c={character} portrait label={`Avatar của ${name}`} /></div>
+      ) : (
+        <div className="avatar" aria-hidden="true">{initial}</div>
+      )}
       <div>
         <h1>Xin chào, {name || "bạn"}!</h1>
         <p>{children}</p>
@@ -49,10 +56,11 @@ function Rows({ items }: { items: { label: string; href?: string }[] }) {
 
 function StudentHome({ name }: { name: string }) {
   const pending = useHomeworkCount("/");
+  const { character, wallet } = useCharacter();
 
   return (
     <div className="home">
-      <Welcome name={name}>Nhân vật: chưa có · Level: chưa có · HSK: chưa có</Welcome>
+      <Welcome name={name} character={character}>Level: chưa có · HSK: chưa có</Welcome>
       <Card title="Học tiếp" badge="Chưa mở">
         <p>Giáo trình, bài gần nhất và tiến độ sẽ hiện ở đây khi có bài học.</p>
         <Link className="button" href="/notebook">Vào Notebook</Link>
@@ -71,8 +79,12 @@ function StudentHome({ name }: { name: string }) {
         <Rows items={[{ label: "Từ đã học" }, { label: "Từ đã ghi nhớ" }, { label: "Bài đã hoàn thành" }, { label: "Ngày học liên tiếp" }]} />
       </Card>
       <Card title="Mini World" badge="Sắp có">
-        <div className="world" aria-hidden="true">🏡 🌳 🏪</div>
-        <p>Hình minh họa. Nhân vật, Level và Coins chưa có.</p>
+        <div className="world">
+          <span aria-hidden="true">🌳</span>
+          <Chibi c={character} label="Nhân vật của bạn" />
+          <span aria-hidden="true">🏡</span>
+        </div>
+        <p>Coins: {wallet ? wallet.coins : "…"} · Level chưa mở.</p>
         <Link className="button secondary" href="/game">Vào Game</Link>
       </Card>
     </div>
