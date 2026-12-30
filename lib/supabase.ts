@@ -1,0 +1,22 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+// Chỉ dùng khóa công khai (publishable). Quyền xem/sửa dữ liệu do database (RLS) quyết định.
+let client: SupabaseClient | null = null;
+
+export function getSupabase() {
+  if (!client) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) throw new Error("Thiếu cài đặt Supabase trên Vercel.");
+    client = createClient(url.replace(/\/+$/, ""), key);
+  }
+  return client;
+}
+
+export function viError(message: string) {
+  if (message.includes("Invalid login credentials")) return "Sai email hoặc mật khẩu.";
+  if (message.includes("already registered")) return "Email này đã đăng ký rồi.";
+  if (message.toLowerCase().includes("password")) return "Mật khẩu chưa đủ mạnh. Hãy dùng ít nhất 8 ký tự.";
+  if (message.includes("rate limit")) return "Thử quá nhiều lần. Đợi một lúc rồi thử lại.";
+  return "Có lỗi: " + message;
+}

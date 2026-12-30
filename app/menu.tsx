@@ -10,6 +10,7 @@ const items = [
   { href: "/homework", label: "Homework" },
   { href: "/test", label: "Test" },
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/tai-khoan", label: "Tài khoản" },
 ];
 
 export default function Menu() {

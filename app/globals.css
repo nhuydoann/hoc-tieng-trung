@@ -40,3 +40,31 @@ body {
     border-bottom: 1px solid #F8CBD9;
   }
 }
+
+.form { display: flex; flex-direction: column; gap: 14px; max-width: 360px; margin: 0 auto; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.form input {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #F8CBD9;
+  border-radius: 8px;
+}
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  border: 1px solid #F6ADC6;
+  border-radius: 8px;
+  background: #F6ADC6;
+  color: #3D1F2B;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.secondary { background: #FFFFFF; }
+.button:disabled { opacity: 0.6; }
+.error { color: #B3261E; margin: 0; }
