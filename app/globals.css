@@ -16,20 +16,16 @@ body {
   background: #FFE4EC;
   border-right: 1px solid #F8CBD9;
 }
-.menu a, .menu button {
+.menu a {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
   padding: 0 12px;
-  border: 0;
   border-radius: 12px;
-  background: none;
   color: inherit;
-  font: inherit;
   text-decoration: none;
   white-space: nowrap;
-  cursor: pointer;
 }
 .menu svg {
   width: 22px;
@@ -42,7 +38,6 @@ body {
   stroke-linejoin: round;
 }
 .menu .active { background: #F6ADC6; color: #3D1F2B; font-weight: 600; }
-.menu .more { display: none; }
 .content { flex: 1; min-width: 0; padding: 24px; }
 
 /* Điện thoại: thanh nổi dưới đáy màn hình */
@@ -64,7 +59,7 @@ body {
     border-radius: 24px;
     box-shadow: 0 8px 24px rgba(160, 60, 95, 0.18);
   }
-  .menu a, .menu button {
+  .menu a {
     flex-direction: column;
     justify-content: center;
     gap: 2px;
@@ -73,12 +68,6 @@ body {
     border-radius: 18px;
     font-size: 11px;
   }
-  .menu .more { display: flex; }
-  .menu .extra { display: none; }
-  .menu.open .extra { display: flex; order: -1; }
-  .menu.open { grid-template-columns: repeat(15, minmax(0, 1fr)); }
-  .menu.open > * { grid-column: span 3; }
-  .menu.open .extra { grid-column: span 5; }
 }
 
 .form { display: flex; flex-direction: column; gap: 14px; max-width: 360px; margin: 0 auto; }
@@ -108,3 +97,9 @@ body {
 .button.secondary { background: #FFFFFF; }
 .button:disabled { opacity: 0.6; }
 .error { color: #B3261E; margin: 0; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.cards { display: grid; gap: 12px; max-width: 560px; }
+.card { border: 1px solid #F8CBD9; border-radius: 12px; padding: 14px 16px; }
+.card h3 { margin: 0 0 4px; font-size: 17px; }
+.card p { margin: 0; color: #6B6258; }

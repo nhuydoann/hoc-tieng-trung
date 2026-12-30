@@ -1,9 +1,7 @@
 const titles: Record<string, string> = {
-  notebook: "Notebook",
+  game: "Game",
   flashcard: "Flashcard",
-  homework: "Homework",
   test: "Test",
-  dashboard: "Dashboard",
 };
 
 export const dynamicParams = false;

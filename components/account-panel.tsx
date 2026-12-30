@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase, viError } from "../lib/supabase";
 import SignInForm from "./sign-in-form";
+import Dashboard from "./dashboard";
 
 type Profile = {
   full_name: string;
@@ -10,7 +11,7 @@ type Profile = {
   status: "pending" | "approved" | "disabled";
 };
 
-export default function AccountPanel() {
+export default function AccountPanel({ dashboard = false }: { dashboard?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
@@ -76,6 +77,7 @@ export default function AccountPanel() {
         </p>
       )}
       {profile.status === "disabled" && <p>Tài khoản đã bị khóa. Hãy liên hệ giáo viên.</p>}
+      {dashboard && profile.status === "approved" && <Dashboard role={profile.role} />}
       <button className="button secondary" onClick={signOut}>Đăng xuất</button>
     </div>
   );
