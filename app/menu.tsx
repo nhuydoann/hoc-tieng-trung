@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useHomeworkCount } from "../lib/use-homework-count";
 
 const icons = {
   notebook: "M6 3h13v18H6a2 2 0 01-2-2V5a2 2 0 012-2zM9 3v18M12 8h4M12 12h4",
@@ -31,6 +32,8 @@ export default function Menu() {
   let path = usePathname();
   if (path === "/dang-nhap" || path === "/dang-ky") path = "/tai-khoan";
 
+  const pending = useHomeworkCount(path);
+
   return (
     <nav className="menu">
       {items.map((item) => (
@@ -42,6 +45,11 @@ export default function Menu() {
         >
           <Icon d={item.icon} />
           <span>{item.label}</span>
+          {item.href === "/notebook" && pending > 0 && (
+            <span className={pending > 1 ? "dot number" : "dot"} aria-label={`${pending} bài tập chưa nộp`}>
+              {pending > 1 ? pending : ""}
+            </span>
+          )}
         </Link>
       ))}
     </nav>

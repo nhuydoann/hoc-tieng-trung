@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const sections = {
-  student: ["Tiến độ học", "Điểm bài tập và bài test", "Từ vựng và ngữ pháp cần ôn", "XP, Coins và thành tích"],
+  student: ["Tiến độ học", "Điểm bài test", "Từ vựng và ngữ pháp cần ôn", "XP, Coins và thành tích"],
   teacher: ["Quản lý bài học", "Mở khóa chương", "Tiến độ học viên"],
 };
 
@@ -9,6 +9,9 @@ export default function Dashboard({ role }: { role: "student" | "teacher" }) {
   return (
     <section className="cards">
       <h2>Dashboard</h2>
+      {role === "student" && (
+        <Link className="button" href="/notebook?tab=homework">Xem điểm và nhận xét bài tập</Link>
+      )}
       {role === "teacher" && (
         <Link className="button" href="/duyet-hoc-vien">Duyệt học viên</Link>
       )}

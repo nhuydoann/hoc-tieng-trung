@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Homework from "../../components/homework";
 
 const materials = ["Bài khóa", "Từ vựng", "Ngữ pháp", "Kiến thức mở rộng", "Bài luyện tập trong bài học"];
 
@@ -22,21 +23,18 @@ export default function NotebookPage() {
           Homework
         </button>
       </div>
-      <div className="cards">
-        {tab === "materials" ? (
-          materials.map((title) => (
+      {tab === "materials" ? (
+        <div className="cards">
+          {materials.map((title) => (
             <div className="card" key={title}>
               <h3>{title}</h3>
               <p>Chưa có nội dung.</p>
             </div>
-          ))
-        ) : (
-          <div className="card">
-            <h3>Bài tập được giao</h3>
-            <p>Chức năng giao bài chưa làm xong.</p>
-          </div>
-        )}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <Homework />
+      )}
     </>
   );
 }

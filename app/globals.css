@@ -118,3 +118,17 @@ body {
 .muted { color: #6B6258; }
 .card p.number { font-size: 36px; font-weight: 700; color: #2F2B25; }
 .world { font-size: 40px; text-align: center; padding: 20px; margin: 8px 0; border-radius: 12px; background: #FFF3F7; }
+
+.menu a { position: relative; }
+.dot { margin-left: auto; width: 10px; height: 10px; border-radius: 99px; background: #D92D20; }
+.dot.number { display: flex; align-items: center; justify-content: center; width: auto; min-width: 20px; height: 20px; padding: 0 5px; color: #FFFFFF; font-size: 12px; font-weight: 700; }
+@media (max-width: 700px) { .dot { position: absolute; top: 5px; left: calc(50% + 8px); margin: 0; } }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.stack label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.stack input, .stack textarea { width: 100%; font: inherit; font-size: 16px; font-weight: 400; min-height: 44px; padding: 8px 12px; border: 1px solid #F8CBD9; border-radius: 8px; }
+.stack label.check { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
+.stack label.check input { width: 22px; height: 22px; min-height: 0; }
+fieldset { border: 1px solid #F8CBD9; border-radius: 8px; }
+summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.submission { border-top: 1px solid #F8CBD9; padding: 12px 0; }
+.card p.text { white-space: pre-wrap; overflow-wrap: anywhere; color: #2F2B25; }

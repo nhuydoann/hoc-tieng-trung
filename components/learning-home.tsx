@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { getSupabase, viError } from "../lib/supabase";
 import type { Profile } from "../lib/use-profile";
+import { useHomeworkCount } from "../lib/use-homework-count";
 
 export default function LearningHome({ profile }: { profile: Profile }) {
   return profile.role === "teacher" ? <TeacherHome name={profile.full_name} /> : <StudentHome name={profile.full_name} />;
@@ -47,6 +48,8 @@ function Rows({ items }: { items: { label: string; href?: string }[] }) {
 }
 
 function StudentHome({ name }: { name: string }) {
+  const pending = useHomeworkCount("/");
+
   return (
     <div className="home">
       <Welcome name={name}>Nhân vật: chưa có · Level: chưa có · HSK: chưa có</Welcome>
@@ -54,13 +57,13 @@ function StudentHome({ name }: { name: string }) {
         <p>Giáo trình, bài gần nhất và tiến độ sẽ hiện ở đây khi có bài học.</p>
         <Link className="button" href="/notebook">Vào Notebook</Link>
       </Card>
-      <Card title="Việc hôm nay" badge="Chưa mở">
+      <Card title="Việc hôm nay">
         <Rows
           items={[
-            { label: "Bài học cần hoàn thành", href: "/notebook" },
-            { label: "Bài tập chưa nộp", href: "/notebook?tab=homework" },
-            { label: "Flashcard cần ôn", href: "/flashcard" },
-            { label: "Nhiệm vụ game mới", href: "/game" },
+            { label: "Bài học cần hoàn thành" },
+            { label: `Bài tập chưa nộp: ${pending}`, href: "/notebook?tab=homework" },
+            { label: "Flashcard cần ôn" },
+            { label: "Nhiệm vụ game mới" },
           ]}
         />
       </Card>
@@ -79,6 +82,18 @@ function StudentHome({ name }: { name: string }) {
 function TeacherHome({ name }: { name: string }) {
   const [counts, setCounts] = useState<{ approved: number; pending: number } | null>(null);
   const [error, setError] = useState("");
+  const [toGrade, setToGrade] = useState<number | null>(null);
+
+  useEffect(() => {
+    getSupabase()
+      .from("assignment_students")
+      .select("assignment_id", { count: "exact", head: true })
+      .eq("status", "submitted")
+      .then((r) => {
+        if (r.error) setError(viError(r.error.message));
+        else setToGrade(r.count ?? 0);
+      });
+  }, []);
 
   useEffect(() => {
     const count = (status: string) =>
@@ -108,8 +123,9 @@ function TeacherHome({ name }: { name: string }) {
         <p className="number">{counts ? counts.pending : "…"}</p>
         <Link className="button" href="/duyet-hoc-vien">Duyệt học viên</Link>
       </Card>
-      <Card title="Bài tập cần chấm" badge="Chưa mở">
-        <Link href="/notebook?tab=homework">Vào Homework</Link>
+      <Card title="Bài tập cần chấm">
+        <p className="number">{toGrade ?? "…"}</p>
+        <Link className="button" href="/notebook?tab=homework">Vào Homework</Link>
       </Card>
       <Card title="Tình hình lớp" badge="Chưa mở">
         <p>Sẽ có khi học viên bắt đầu học.</p>
