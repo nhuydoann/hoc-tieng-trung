@@ -1,19 +1,17 @@
 // Một nhân vật duy nhất cho cả avatar tròn và hình toàn thân.
 // Hiện là nhân vật mặc định; sau này đọc từ database theo từng học viên.
 export type Character = {
+  gender: "female" | "male"; // lưu ở bảng appearances; Super chỉ khác nét mặt
   skin: string;
-  hair: string;
+  hair: string; // giữ trong database, hiện lại khi 3D có tóc
   shirt: string;
-  pants: string;
-  shoes: string;
 };
 
 export const defaultCharacter: Character = {
+  gender: "female",
   skin: "#FFD9C2",
   hair: "#5B3A33",
   shirt: "#F6ADC6",
-  pants: "#6E7BA8",
-  shoes: "#7A4B57",
 };
 
 // Các màu được chọn (database cũng chỉ nhận đúng những màu này)

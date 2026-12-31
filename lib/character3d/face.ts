@@ -2,7 +2,7 @@
 import { faceZ, gradient, type Field } from "./sdf";
 import type { Group, Mesh, Vec3 } from "./types";
 
-export type Surface = { positions: ArrayLike<number>; normals: ArrayLike<number>; indices: ArrayLike<number> };
+export type Surface = { positions: ArrayLike<number>; normals: ArrayLike<number>; indices: ArrayLike<number>; rig?: ArrayLike<number> };
 
 /* ---------- Màu ---------- */
 
@@ -130,7 +130,7 @@ export function drawFace(head: Field, layout: FaceLayout, male: boolean): Mesh[]
       const edge = Math.min(1, Math.hypot((px - ix) / irisRx, (py - iy) / irisRy));
       return mix(mix(dark, warm, down * down), dark, edge ** 6);
     };
-    meshes.push(
+    const eye: Mesh[] = [
       oval(head, x, ey, er, et, dome(0.004), "#FFF8F4", "gloss"),
       oval(head, ix, iy, irisRx, irisRy, dome(0.008), iris, "gloss"),
       oval(head, ix, iy + et * 0.06, irisRx * 0.55, irisRy * 0.55, dome(0.011), "#1E0F0B", "gloss"),
@@ -138,12 +138,17 @@ export function drawFace(head: Field, layout: FaceLayout, male: boolean): Mesh[]
       oval(head, ix + er * 0.3, iy - et * 0.38, er * 0.085, et * 0.08, dome(0.015), "#FFFFFF", "flat"),
       // viền mi trên dày
       stroke(head, [x - side * er * 1.03, ey + et * 0.3], [x + side * er * 0.05, ey + et * 1.6], [x + side * er * 1.14, ey + et * 0.32], male ? 0.034 : 0.043, dome(0.017), "#2E1A16"),
-      // chân mày ngắn, đậm
+    ];
+    // chân mày ngắn, đậm
+    meshes.push(
       stroke(head, [x - side * er * 0.62, ey + et * 1.62], [x + side * er * 0.08, ey + et * 1.93], [x + side * er * 0.86, ey + et * 1.62], male ? 0.036 : 0.026, flatLift(0.006), "#6B463A"),
     );
     if (!male)
       for (const [from, at, out, up] of [[0.8, 0.66, 1.26, 0.93], [1.0, 0.45, 1.36, 0.56]])
-        meshes.push(stroke(head, [x + side * er * from, ey + et * at], [x + side * er * (from + out) / 2, ey + et * (at + up) / 2], [x + side * er * out, ey + et * up], 0.017, dome(0.018), "#2E1A16"));
+        eye.push(stroke(head, [x + side * er * from, ey + et * at], [x + side * er * (from + out) / 2, ey + et * (at + up) / 2], [x + side * er * out, ey + et * up], 0.017, dome(0.018), "#2E1A16"));
+    meshes.push(...eye.map((m): Mesh => ({ ...m, eyes: "open" })));
+    // đường mắt nhắm, chỉ hiện khi chớp mắt hoặc ngủ
+    meshes.push({ ...stroke(head, [x - er * 0.85, ey], [x, ey - et * 0.6], [x + er * 0.85, ey], 0.022, flatLift(0.012), "#2E1A16"), eyes: "closed" });
     // ba vạch má hồng
     for (const n of [-1, 0, 1]) {
       const bx = side * cheekX + n * 0.038;

@@ -48,10 +48,21 @@ function normalsOf(p: number[], t: ArrayLike<number>) {
   return n;
 }
 
+// Mỗi điểm thuộc về phần nào, tính lúc tay còn dang ngang nên bàn tay không bị tính nhầm là chân
+function rigOf(p: number[]) {
+  const rig: number[] = [];
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1];
+    const arm = y < NECK ? Math.sign(x) * smooth(0.14, 0.33, Math.abs(x)) * smooth(0.96, 1.05, y) : 0;
+    rig.push(arm, arm ? 0 : smooth(0.68, 0.5, y), arm ? 0 : smooth(0.37, 0.25, y), smooth(1.24, 1.31, y));
+  }
+  return rig;
+}
+
 // Chỉ giữ những điểm mà các tam giác này dùng tới
 function pick(all: Surface, triangles: number[]): Surface {
   const map = new Map<number, number>();
-  const positions: number[] = [], normals: number[] = [];
+  const positions: number[] = [], normals: number[] = [], rig: number[] = [];
   const indices = triangles.map((old) => {
     let id = map.get(old);
     if (id === undefined) {
@@ -61,10 +72,11 @@ function pick(all: Surface, triangles: number[]): Surface {
         positions.push(all.positions[old * 3 + k]);
         normals.push(all.normals[old * 3 + k]);
       }
+      for (let k = 0; k < 4; k++) rig.push(all.rig![old * 4 + k]);
     }
     return id;
   });
-  return { positions, normals, indices };
+  return { positions, normals, indices, rig };
 }
 
 // Bodysuit trơn: cắt từ chính bề mặt thân (lúc tay còn dang ngang) rồi đẩy ra một chút
@@ -142,11 +154,13 @@ function load() {
   const triangles = new Uint16Array(bytes(TRIANGLES).buffer);
   const positions = Array.from(raw, (v) => v / 8192);
   const base = suit(positions, triangles);
+  const rig = rigOf(positions);
+  base.rig = rigOf(base.positions as number[]);
   lowerArms(positions);
   const basePositions = base.positions as number[];
   lowerArms(basePositions);
   base.normals = normalsOf(basePositions, base.indices);
-  const whole: Surface = { positions, normals: normalsOf(positions, triangles), indices: triangles };
+  const whole: Surface = { positions, normals: normalsOf(positions, triangles), indices: triangles, rig };
   const headTriangles: number[] = [], bodyTriangles: number[] = [];
   for (let i = 0; i < triangles.length; i += 3) {
     const tri = [triangles[i], triangles[i + 1], triangles[i + 2]];
@@ -158,9 +172,15 @@ function load() {
 
 let cache: ReturnType<typeof load> | null = null;
 
-export function superChibi(gender: Gender): Mesh[] {
+export type Look = { skin: string; outfit: string };
+
+export function superChibi(gender: Gender, look: Look = { skin: "#FFE3D5", outfit: "#CDBFC6" }): Mesh[] {
   const { head, body, base, field } = (cache ??= load());
-  const skin = rgb("#FFE3D5"), shade = rgb("#DC8D85"), pink = rgb("#F79A9A");
+  const skin = rgb(look.skin), pink = rgb("#F79A9A"), outfit = rgb(look.outfit);
+  // bóng trên da và vải ngả theo đúng màu đã chọn
+  const shade: Vec3 = [skin[0] * 0.86, skin[1] * 0.62, skin[2] * 0.62];
+  const fold: Vec3 = [outfit[0] * 0.7, outfit[1] * 0.62, outfit[2] * 0.66];
+  const rigged = (mesh: Mesh, part: Surface): Mesh => ({ ...mesh, rig: new Float32Array(part.rig!) });
   const layout = { ex: 0.245, ey: 1.65, er: 0.112, et: 0.128, cheekX: 0.33, cheekY: 1.52, mouthY: 1.425 };
   const spot = (at: Vec3, radius: number, amount: number): Spot => ({ at, radius, amount });
   const spots = [
@@ -174,9 +194,9 @@ export function superChibi(gender: Gender): Mesh[] {
   // bóng nhẹ dưới cằm
   const underChin: Field = (x, y, z) => (y > NECK - 0.12 && y < NECK && Math.hypot(x, z) < 0.2 ? (NECK - y) * 0.5 : 1);
   return [
-    paint(head, "head", skin, shade, null, spots, pink),
-    paint(body, "body", skin, shade, underChin, spots, pink),
-    paint(base, "base", rgb("#CDBFC6"), rgb("#8F7C86"), null),
+    rigged(paint(head, "head", skin, shade, null, spots, pink), head),
+    rigged(paint(body, "body", skin, shade, underChin, spots, pink), body),
+    rigged(paint(base, "base", outfit, fold, null), base),
     ...drawFace(field, layout, gender === "male"),
   ];
 }

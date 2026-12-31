@@ -86,6 +86,7 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
         const meshes = sculpted.get(key)!;
         const groups = new Map<string, InstanceType<typeof THREE.Group>>();
         for (const part of meshes) {
+          if (part.eyes === "closed") continue;
           let group = groups.get(part.group);
           if (!group) {
             group = new THREE.Group();
@@ -132,6 +133,7 @@ export default function CharacterViewer({ gender, ratio }: { gender: Gender; rat
         shadowMaterial.dispose();
         shadowMap.dispose();
         renderer.dispose();
+        renderer.forceContextLoss();
         renderer.domElement.remove();
       };
       if (cancelled) cleanup();

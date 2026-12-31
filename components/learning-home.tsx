@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { getSupabase, viError } from "../lib/supabase";
 import type { Profile } from "../lib/use-profile";
-import Chibi from "./chibi";
+import Chibi3D, { ChibiPortrait } from "./chibi3d";
 import { useCharacter } from "../lib/use-character";
 import type { Character } from "../lib/character";
 import { useHomeworkCount } from "../lib/use-homework-count";
@@ -30,7 +30,7 @@ function Welcome({ name, character, children }: { name: string; character?: Char
   return (
     <div className="welcome">
       {character ? (
-        <div className="avatar"><Chibi c={character} portrait label={`Avatar của ${name}`} /></div>
+        <div className="avatar"><ChibiPortrait c={character} label={`Avatar của ${name}`} /></div>
       ) : (
         <div className="avatar" aria-hidden="true">{initial}</div>
       )}
@@ -82,7 +82,7 @@ function StudentHome({ name }: { name: string }) {
       <Card title={<Zh w="world" />} badge="Sắp có">
         <div className="world">
           <span aria-hidden="true">🌳</span>
-          <Chibi c={character} label="Nhân vật của bạn" />
+          <Chibi3D c={character} label="Nhân vật của bạn" />
           <span aria-hidden="true">🏡</span>
         </div>
         <p><Zh w="coins" />: {wallet ? wallet.coins : "…"} · <Zh w="level" /> chưa mở.</p>

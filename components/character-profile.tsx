@@ -4,7 +4,7 @@ import Zh from "./zh";
 import { useState } from "react";
 import { palettes, type Character } from "../lib/character";
 import { useCharacter } from "../lib/use-character";
-import Chibi, { type Action } from "./chibi";
+import Chibi3D, { ChibiPortrait, type Action } from "./chibi3d";
 
 const actions: { id: Exclude<Action, "idle">; icon: string }[] = [
   { id: "wave", icon: "👋" },
@@ -34,7 +34,7 @@ export default function CharacterProfile({ name }: { name: string }) {
     <section className="profile" aria-label="Hồ sơ nhân vật">
       <div className="profile-side">
         <div className="profile-avatar">
-          <Chibi c={character} portrait label={`Avatar của ${name}`} />
+          <ChibiPortrait c={character} label={`Avatar của ${name}`} />
         </div>
         <h2>{name || "bạn"}</h2>
         <p className="muted">HSK: chưa có · <Zh w="level" />: chưa có</p>
@@ -58,7 +58,7 @@ export default function CharacterProfile({ name }: { name: string }) {
         <div className="scene">
           <span className="scene-item tree" aria-hidden="true">🌳</span>
           <span className="scene-item house" aria-hidden="true">🏡</span>
-          <Chibi c={character} action={action} label={`Nhân vật của ${name}`} />
+          <Chibi3D c={character} action={action} label={`Nhân vật của ${name}`} />
         </div>
         <div className="actions">
           {actions.map((a) => (
@@ -74,10 +74,22 @@ export default function CharacterProfile({ name }: { name: string }) {
           ))}
         </div>
         <p className="muted">Bấm lại nút đang chọn để đứng yên.</p>
+        <p className="muted">
+          <small>
+            Model: <a href="https://sketchfab.com/3d-models/chibi-base-meshblender-26dc2e543fbd486cad313637eac07159" target="_blank" rel="noreferrer">Chibi Base Mesh</a> của Eswaran (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>), đã chỉnh sửa.
+          </small>
+        </p>
         {draft && (
           <div className="card stack">
             <h3>Đổi ngoại hình</h3>
-            {(Object.keys(palettes) as (keyof typeof palettes)[]).map((part) => (
+            <div className="tabs">
+              {(["female", "male"] as const).map((g) => (
+                <button key={g} type="button" className={draft.gender === g ? "button" : "button secondary"} aria-pressed={draft.gender === g} onClick={() => setDraft({ ...draft, gender: g })}>
+                  <Zh w={g} />
+                </button>
+              ))}
+            </div>
+            {(["skin", "shirt"] as const).map((part) => (
               <fieldset key={part} className="swatches">
                 <legend>{palettes[part].label}</legend>
                 {palettes[part].colors.map((color, i) => (

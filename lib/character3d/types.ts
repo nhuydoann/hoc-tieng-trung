@@ -31,6 +31,8 @@ export type Group = "head" | "body" | "base" | "face";
 export type Mesh = {
   group: Group;
   finish?: "gloss" | "flat"; // gloss = bóng như mắt, flat = đốm sáng trắng. Bỏ trống = da, vải
+  eyes?: "open" | "closed"; // để chớp mắt và nhắm mắt khi ngủ
+  rig?: Float32Array; // 4 số mỗi điểm: tay (âm = bên trái), hông, gối, đầu. Dùng cho động tác
   positions: Float32Array;
   normals: Float32Array;
   colors: Float32Array;

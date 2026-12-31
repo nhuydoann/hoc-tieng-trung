@@ -139,7 +139,7 @@ summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor
 .profile-side { flex: 1 1 210px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 16px; border: 1px solid #F8CBD9; border-radius: 20px; }
 .profile-side h2, .profile-side p { margin: 0; }
 .profile-avatar { width: 128px; height: 128px; border-radius: 50%; overflow: hidden; border: 4px solid #F6ADC6; background: #FFF3F7; }
-.profile-avatar svg { width: 100%; height: 100%; }
+.profile-avatar img { width: 100%; height: 100%; }
 .stats { display: flex; gap: 8px; width: 100%; margin: 4px 0; }
 .stats div { flex: 1; padding: 8px; border-radius: 12px; background: #FFF3F7; }
 .stats dt { font-size: 12px; color: #6B6258; }
@@ -149,46 +149,22 @@ summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor
 .profile-stage { flex: 2 1 300px; display: flex; flex-direction: column; gap: 10px; }
 .profile-stage > p { margin: 0; font-size: 13px; text-align: center; }
 .scene { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 340px; padding-bottom: 14px; overflow: hidden; border-radius: 20px; border: 1px solid #F8CBD9; background: linear-gradient(#DDF0FF 0 68%, #CDE9B5 68% 100%); }
-.scene .chibi { position: relative; width: 100%; max-width: 300px; height: 310px; }
+.scene .chibi3d { position: relative; z-index: 1; width: 100%; height: 326px; }
 .scene-item { position: absolute; bottom: 92px; font-size: 56px; }
 .scene-item.tree { left: 6%; }
 .scene-item.house { right: 6%; }
 .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
 
-/* Chuyển động của nhân vật */
-.chibi-arm.left { transform-origin: 77px 139px; transform: rotate(14deg); }
-.chibi-arm.right { transform-origin: 123px 139px; transform: rotate(-14deg); }
-.chibi-leg.left { transform-origin: 89px 186px; }
-.chibi-leg.right { transform-origin: 111px 186px; }
-.chibi-all { transform-origin: 100px 236px; }
-.chibi-head { transform-origin: 100px 130px; }
-.chibi-eyes { transform-origin: 100px 94px; }
-.idle .chibi-all { animation: breathe 3s ease-in-out infinite; }
-.idle .chibi-eyes { animation: blink 4s infinite; }
-.wave .chibi-arm.right { animation: wave 0.7s ease-in-out infinite alternate; }
-.wave .chibi-head { animation: tilt 1.4s ease-in-out infinite alternate; }
-.dance .chibi-all { animation: dance 0.9s ease-in-out infinite; }
-.dance .chibi-arm.left { animation: dance-left 0.9s ease-in-out infinite; }
-.dance .chibi-arm.right { animation: dance-right 0.9s ease-in-out infinite; }
-.sit .chibi-all { transform: translateY(24px); }
-.sit .chibi-leg.left { transform: rotate(22deg) scaleY(0.55); }
-.sit .chibi-leg.right { transform: rotate(-22deg) scaleY(0.55); }
-.sit .chibi-head { animation: tilt 3s ease-in-out infinite alternate; }
-.sleep .chibi-all { transform-origin: 100px 150px; transform: translateX(14px) rotate(-90deg); }
-.chibi-zzz { animation: zzz 2.4s ease-in-out infinite; }
-@keyframes breathe { 50% { transform: translateY(-3px); } }
-@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-@keyframes wave { from { transform: rotate(-125deg); } to { transform: rotate(-165deg); } }
-@keyframes tilt { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-@keyframes dance { 0%, 100% { transform: rotate(-7deg); } 25%, 75% { transform: translateY(-14px); } 50% { transform: rotate(7deg); } }
-@keyframes dance-left { 0%, 100% { transform: rotate(140deg); } 50% { transform: rotate(30deg); } }
-@keyframes dance-right { 0%, 100% { transform: rotate(-30deg); } 50% { transform: rotate(-140deg); } }
+.chibi3d { position: relative; }
+.chibi3d canvas { display: block; width: 100%; height: 100%; }
+.chibi3d-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #6B6258; }
+.chibi-zzz { position: absolute; left: 18%; top: 24%; font-size: 26px; font-weight: 700; color: #6E7BA8; animation: zzz 2.4s ease-in-out infinite; }
 @keyframes zzz { 0% { opacity: 0; transform: translateY(12px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
 
 .avatar { overflow: hidden; }
-.avatar svg { width: 100%; height: 100%; }
+.avatar img { width: 100%; height: 100%; }
 .world { display: flex; justify-content: center; align-items: flex-end; gap: 12px; }
-.world .chibi { width: 130px; height: 140px; }
+.world .chibi3d { width: 200px; height: 190px; font-size: 14px; }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #00000022; cursor: pointer; }
 .swatch[aria-pressed="true"] { outline: 3px solid #3D1F2B; outline-offset: 2px; }
