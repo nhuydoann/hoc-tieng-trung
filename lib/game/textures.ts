@@ -221,16 +221,24 @@ export function contactTexture() {
   return t;
 }
 
-export function skyTexture() {
-  const [c, g] = canvas(2048, 1024), r = random(77);
+export type Hour = "sang" | "chieu" | "toi";
+const SKY: Record<Hour, { stops: [number, string][]; cloud: string; soft: number }> = {
+  sang: { stops: [[0, "#4b86c4"], [0.3, "#83b2dc"], [0.46, "#c6dae6"], [0.5, "#dfe3df"], [1, "#cfcdc4"]], cloud: "255,255,255", soft: 0.16 },
+  chieu: { stops: [[0, "#4a6296"], [0.24, "#8a8db2"], [0.38, "#d9a99a"], [0.46, "#f3b87e"], [0.5, "#f7cf98"], [1, "#a99384"]], cloud: "255,196,150", soft: 0.15 },
+  toi: { stops: [[0, "#050a18"], [0.28, "#0c1630"], [0.42, "#1b2744"], [0.5, "#3b3a4d"], [1, "#23232a"]], cloud: "70,82,112", soft: 0.07 },
+};
+
+export function skyTexture(hour: Hour = "sang") {
+  const [c, g] = canvas(2048, 1024), r = random(77), look = SKY[hour];
   const f = g.createLinearGradient(0, 0, 0, 1024);
-  f.addColorStop(0, "#4b86c4"); f.addColorStop(0.3, "#83b2dc"); f.addColorStop(0.46, "#c6dae6"); f.addColorStop(0.5, "#dfe3df"); f.addColorStop(1, "#cfcdc4");
+  for (const [at, color] of look.stops) f.addColorStop(at, color);
   g.fillStyle = f; g.fillRect(0, 0, 2048, 1024);
+  if (hour === "toi") for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(255,250,235,${0.25 + r() * 0.6})`; const q = 0.6 + r() * 0.9; g.fillRect(r() * 2048, r() * 430, q, q); }
   for (let i = 0; i < 26; i++) { // mây mỏng mùa thu
     const x = r() * 2048, y = 170 + r() * 250, w = 90 + r() * 190;
     for (let k = 0; k < 34; k++) {
       const px = x + (r() - 0.5) * w * 2.2, py = y + (r() - 0.5) * w * 0.28, q = w * (0.12 + r() * 0.26);
-      for (const dx of [-2048, 0, 2048]) { const fade = g.createRadialGradient(px + dx, py, 0, px + dx, py, q); fade.addColorStop(0, "rgba(255,255,255,.16)"); fade.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = fade; g.fillRect(px + dx - q, py - q, q * 2, q * 2); }
+      for (const dx of [-2048, 0, 2048]) { const fade = g.createRadialGradient(px + dx, py, 0, px + dx, py, q); fade.addColorStop(0, `rgba(${look.cloud},${look.soft})`); fade.addColorStop(1, `rgba(${look.cloud},0)`); g.fillStyle = fade; g.fillRect(px + dx - q, py - q, q * 2, q * 2); }
     }
   }
   const t = texture(c); t.mapping = THREE.EquirectangularReflectionMapping;

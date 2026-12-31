@@ -3,12 +3,13 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { dormWall, downpipe, face, flatRoof, glassDoor, hipRoof, railing, steps, wall, windowUnit, type Rect } from "./architecture";
+import { buildDorm } from "./dorm";
 import { Kit, rgb } from "./kit";
 import { bakeAo, foliage, leafMaterials, makeMaterials } from "./materials";
 import { Physics } from "./physics";
 import { plant, type Forest } from "./plants";
-import { bench, bicycle, bin, board, bollard, extraMaterials, fence, goal, hedge, hoop, lamp, lockers, parasol, pavilion, pingpong, planter, table } from "./props";
-import { random, signTexture } from "./textures";
+import { bench, bicycle, bin, board, bollard, extraMaterials, fence, goal, hedge, hoop, lamp, lockers, parasol, pavilion, pingpong, planter, table, vending } from "./props";
+import { random, signTexture, type Hour } from "./textures";
 
 export type Seat = { x: number; y: number; h: number; a: number };
 export type Sign = { id: string; zh: string; pinyin: string; vi: string; note: string; x: number; y: number; r: number; label?: [number, number, number] };
@@ -30,7 +31,7 @@ export const SIGNS: Sign[] = [
   { id: "teach", zh: "教学楼", pinyin: "jiàoxuélóu", vi: "Nhà học", note: "学 xué: học. Bên trong sẽ mở ở vòng sau.", x: 7.5, y: 23.6, r: 3, label: [2, 35, 23] },
   { id: "center", zh: "学生中心", pinyin: "xuéshēng zhōngxīn", vi: "Trung tâm sinh viên", note: "学生 xuéshēng: học sinh, sinh viên. Quán cà phê tầng một vào được.", x: 42.5, y: 12, r: 2.6, label: [47, 22, 15] },
   { id: "canteen", zh: "食堂", pinyin: "shítáng", vi: "Nhà ăn", note: "吃饭 chīfàn: ăn cơm. Bên trong sẽ mở ở vòng sau.", x: 55, y: -13, r: 2.8, label: [49, -23, 11] },
-  { id: "dorm", zh: "宿舍", pinyin: "sùshè", vi: "Ký túc xá", note: "住 zhù: ở. Bên trong sẽ mở ở vòng sau.", x: 7, y: -34, r: 3, label: [2, -43, 21] },
+  { id: "dorm", zh: "宿舍", pinyin: "sùshè", vi: "Ký túc xá", note: "住 zhù: ở. Phòng của bạn là phòng 103.", x: 7, y: -34, r: 3, label: [2, -43, 21] },
   { id: "sport", zh: "体育场", pinyin: "tǐyùchǎng", vi: "Khu thể thao", note: "跑步 pǎobù: chạy bộ", x: -26, y: 48.6, r: 2.6, label: [-53, 50, 6] },
   { id: "motto", zh: "学而时习之", pinyin: "xué ér shí xí zhī", vi: "Học thì phải thường xuyên ôn tập", note: "Câu trong Luận Ngữ của Khổng Tử, chữ cổ nên khác tiếng Trung hằng ngày.", x: 16.6, y: 0, r: 3.4 },
 ];
@@ -211,14 +212,12 @@ export function buildCampus(physics: Physics) {
 
   /* ---------- Ký túc xá: ban công phơi đồ ---------- */
   {
-    const r = B.dorm, fh = 3.15; shade(r); k.place(0, 0).solid(r.x0, r.x1, 0, 21, -r.y1, -r.y0);
+    const r = B.dorm, fh = 3.15; shade(r); buildDorm(k, r, textures, cafeSeats);
     const w = face(k, r, "N") / 2, mid = (i: number) => i === 6;
     dormWall(k, -w, w, 5, fh, 3.385, 3.6, mid);
-    wall(k, { x0: -w, x1: w, y0: 0.3, floors: 1, fh: 3.3, bay: 3.385, mat: "greyBrick", win: { w: 1.7, h: 1.6, sill: 1 }, skip: (i) => i === 6 });
-    k.box("stone", -w, w, 0, 0.3, -0.3, 0.08, { skip: "kb", low: 0.62 }).box("stone", -w, w, 3.5, 3.72, -0.2, 0.14, { skip: "k" });
+    k.box("stone", -w, -1.5, 0, 0.3, -0.3, 0.08, { skip: "kb", low: 0.62 }).box("stone", 1.5, w, 0, 0.3, -0.3, 0.08, { skip: "kb", low: 0.62 }).box("stone", -w, w, 3.5, 3.72, -0.2, 0.14, { skip: "k" });
     wall(k, { x0: -1.7, x1: 1.7, y0: 3.6, floors: 5, fh, bay: 3.4, mat: "brick", win: { w: 2, h: 1.9, sill: 0.7 }, frame: dark });
     k.box("concrete", -2.6, 2.6, 3.1, 3.4, 0, 2.6, { low: 0.75 }); for (const x of [-2.3, 2.3]) k.box("greyBrick", x - 0.2, x + 0.2, 0, 3.1, 2.1, 2.5, { low: 0.75, solid: true, camera: false });
-    glassDoor(k, 0, 3, 2.9, 0.06, 0.04);
     textures.dorm = signTexture(768, 170, "#7c211b", [{ text: "三号宿舍楼", size: 118, y: 90, color: "#f3dfae", space: 136 }]);
     k.decal("sign:dorm", -2.2, 2.2, 3.42, 4.4, 2.3); k.box("paint", -2.25, 2.25, 3.38, 4.44, 2.2, 2.29, { tint: rgb("#5d1a15") });
     for (const s of ["E", "S", "W"] as const) { const q = face(k, r, s) / 2; wall(k, { x0: -q, x1: q, y0: 0.4, floors: 6, fh, bay: 3.3, mat: "brick", win: { w: 1.4, h: 1.5, sill: 1 }, ac: 0.6, simple: s === "S" }); }
@@ -265,6 +264,7 @@ export function buildCampus(physics: Physics) {
   bench(k, -3, 16.8, Math.PI, seats); bench(k, 4, -16.8, 0, seats); bench(k, -20.4, 6.5, Math.PI / 2, seats); bench(k, -20.4, -6.5, Math.PI / 2, seats); bench(k, 19.6, 15, -Math.PI / 2, seats);
   for (const [x, y] of [[-20, 18.6], [-6, 18.6], [18.6, 18.6], [-20, -18.6], [8, -18.6], [18.6, -18.6], [-29.5, 14.5], [-29.5, -14.5]]) lamp(k, x, y);
   bin(k, 0.6, 17.4, Math.PI); bin(k, -20.6, -9.4, Math.PI / 2); bin(k, 31, 10.6, 0); bin(k, 64, -10.4, Math.PI); bin(k, -28.6, 39, Math.PI / 2); bin(k, 28, -30, -Math.PI / 2);
+  vending(k, -26.9, 40.6, Math.PI / 2);
   textures["bin1"] = signTexture(128, 100, null, [{ text: "可回收物", size: 28, y: 50, color: "#fff" }]); textures["bin2"] = signTexture(128, 100, null, [{ text: "其他垃圾", size: 28, y: 50, color: "#fff" }]);
   const poster = (id: string, back: string, a: string, b: string, c: string) => { textures[id] = signTexture(300, 420, back, [{ text: a, size: 54, y: 90, color: c }, { text: b, size: 32, y: 210, color: c }, { text: "京华大学学生会", size: 24, y: 370, color: c }]); };
   poster("p1", "#d8e4e8", "音乐会", "星期五 晚上七点", "#254a5e"); poster("p2", "#f0d9a8", "书法课", "星期三 下午两点", "#6b3a1c"); poster("p3", "#b9462f", "欢迎新同学", "我们一起学习", "#fff1d6"); poster("p4", "#dfe8d5", "羽毛球", "星期六 体育场", "#33563a");
@@ -429,5 +429,19 @@ export function buildCampus(physics: Physics) {
     jets.instanceMatrix.needsUpdate = true;
   };
   update(0);
-  return { group: scene, towers, seats, cafeSeats, update, triangles, paint: mats.paint as THREE.Material, dispose: () => scene.traverse((x) => { if (x instanceof THREE.Mesh) { x.geometry.dispose(); const m = x.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.bumpMap?.dispose(); m.dispose(); } }) };
+  // Ban đêm: vũng sáng dưới cột đèn, biển hiệu và trong nhà sáng lên
+  const lamps = [...k.lamps.map(([x, y]) => ({ x, y, h: 3.9, power: 26 })), { x: -6.5, y: -39, h: 2.9, power: 9 }, { x: 2, y: -39.2, h: 2.9, power: 12 }, { x: 47, y: 17.5, h: 3.3, power: 22 }];
+  const spot = document.createElement("canvas"); spot.width = spot.height = 64; { const g = spot.getContext("2d")!, f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, "rgba(255,206,140,.62)"); f.addColorStop(0.5, "rgba(255,190,120,.2)"); f.addColorStop(1, "rgba(255,180,110,0)"); g.fillStyle = f; g.fillRect(0, 0, 64, 64); }
+  const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(8.5, 8.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spot), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: 0.5 }), k.lamps.length);
+  k.lamps.forEach(([x, y], i) => { o.position.set(x, 0.05, -y); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); pool.setMatrixAt(i, o.matrix); }); pool.visible = false; scene.add(pool);
+  const signs: THREE.MeshStandardMaterial[] = []; scene.traverse((x) => { if (x instanceof THREE.Mesh && x.name.startsWith("sign:")) signs.push(x.material as THREE.MeshStandardMaterial); });
+  const hour = (h: Hour) => {
+    const v = h === "toi" ? 1 : h === "chieu" ? 0.35 : 0;
+    pool.visible = h === "toi"; (mats.inner as THREE.MeshStandardMaterial).emissiveIntensity = 0.16 + v * 0.22;
+    const farM = mats.far as THREE.MeshStandardMaterial; farM.emissive.set("#ffcf8a"); farM.emissiveIntensity = v * 0.16;
+    for (const m of signs) { if (!m.emissive) continue; m.emissiveMap = m.map; m.emissive.set("#ffffff"); m.emissiveIntensity = v * 0.55; }
+    (mats.lit as THREE.MeshBasicMaterial).color.setScalar(1 + v * 0.8);
+  };
+  for (const m of signs) if (m.emissive) { m.emissiveMap = m.map; m.emissive.set("#ffffff"); m.emissiveIntensity = 0; }
+  return { group: scene, lamps, hour, towers, seats, cafeSeats, update, triangles, paint: mats.paint as THREE.Material, dispose: () => scene.traverse((x) => { if (x instanceof THREE.Mesh) { x.geometry.dispose(); const m = x.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.bumpMap?.dispose(); m.dispose(); } }) };
 }

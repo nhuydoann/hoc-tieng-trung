@@ -110,3 +110,14 @@ export const stretch = (t: number): Pose => { const s = S(t * 1.1); return { arm
 export const kick = (k: number): Pose => ({ ...idle(0), legR: [k < 0.4 ? 0.9 : -1.15, 0, 0], shinR: [k < 0.4 ? 1.1 : 0.1, 0, 0], armL: [-0.6, 0, -0.1], armR: [0.5, 0, 0.1], spine: [0.1, 0, 0] });
 export const shoot = (k: number): Pose => ({ ...idle(0), legL: [k < 0.45 ? -0.5 : 0.05, 0, 0], legR: [k < 0.45 ? -0.5 : 0.05, 0, 0], shinL: [k < 0.45 ? 0.95 : 0.15, 0, 0], shinR: [k < 0.45 ? 0.95 : 0.15, 0, 0], armL: [k < 0.45 ? -0.9 : -2.5, 0, -0.35], armR: [k < 0.45 ? -0.9 : -2.7, 0, 0.35], foreL: [k < 0.45 ? -1.5 : -0.35, 0, 0], foreR: [k < 0.45 ? -1.5 : -0.2, 0, 0], head: [-0.25, 0, 0], lift: k < 0.45 ? -0.07 : 0 });
 export const swing = (k: number): Pose => ({ ...idle(k), legL: [-0.3, 0, 0.1], legR: [-0.3, 0, -0.1], shinL: [0.5, 0, 0], shinR: [0.5, 0, 0], spine: [0.16, 0.35 * S(k), 0], armR: [-0.7 - 0.4 * S(k), 0, 0.2], foreR: [-1.0, 0, 0.4 * S(k)], armL: [-0.3, 0, -0.4], foreL: [-0.8, 0, 0], lift: -0.035 });
+
+/* ---------- Động tác đời thường ---------- */
+export const cheer = (t: number): Pose => ({ ...idle(t), armL: [0, 0, 1.9 + 0.2 * S(t * 11)], armR: [0, 0, -1.9 + 0.2 * S(t * 11)], head: [-0.15, 0, 0], lift: 0.05 * Math.abs(S(t * 9)) });
+export const photo = (t: number): Pose => { const low = S(t * 0.55) > 0.72 ? 1 : 0; return { ...idle(t), armR: [-1.05 + 0.5 * low, 0, 0.12], foreR: [-1.0 - 0.3 * low, 0, 0.25], armL: [-1.05 + 0.5 * low, 0, -0.12], foreL: [-1.0 - 0.3 * low, 0, -0.25], head: [0.02 + 0.25 * low, 0, 0.08 * S(t * 0.8)], spine: [0.05, 0, 0.05 * S(t * 0.6)] }; };
+export const drink = (t: number): Pose => { const u = up(S(t * 0.9)); return { ...idle(t), armR: [-0.55 - 0.5 * u, 0, 0.36], foreR: [-1.1 - 0.85 * u, 0, 0.35 * u], head: [-0.16 * u, 0.1 * S(t * 0.4), 0] }; };
+export const reach = (t: number): Pose => ({ ...idle(t), armR: [-1.25 + 0.12 * S(t * 4), 0, 0.2], foreR: [-0.35, 0, 0], head: [0.08, 0, 0], spine: [0.08, 0, 0] });
+export const water = (t: number): Pose => ({ ...idle(t), armR: [-0.75, 0, 0.2 + 0.12 * S(t * 1.1)], foreR: [-0.7, 0, 0], spine: [0.24, 0.2 * S(t * 0.55), 0], head: [0.2, 0, 0] });
+export const gaze = (t: number): Pose => ({ ...idle(t), armL: [0.38, 0, -0.3], armR: [0.38, 0, 0.3], foreL: [-0.55, 0, 0.45], foreR: [-0.55, 0, -0.45], head: [-0.08 + 0.05 * S(t * 0.5), 0.32 * S(t * 0.31), 0] });
+export const write = (t: number): Pose => ({ ...idle(t), armR: [-0.62, 0, 0.3], foreR: [-1.0 + 0.05 * S(t * 7), 0, 0.12 * S(t * 3)], armL: [-0.5, 0, -0.3], foreL: [-1.0, 0, 0], head: [0.3, 0.05 * S(t), 0], spine: [0.08, 0, 0] });
+export const lying = (t: number): Pose => ({ armL: [0, 0, -0.34], armR: [0, 0, 0.34], foreL: [-0.25, 0, 0], foreR: [-0.25, 0, 0], head: [0, 0.22, 0], spine: [0.012 * S(t * 1.3), 0, 0] });
+export const wakeStretch = (k: number): Pose => ({ ...sit(0, 0.56), armL: [-0.3, 0, 1.2 * S(k * 3.1)], armR: [-0.3, 0, -1.2 * S(k * 3.1)], head: [-0.2 * S(k * 3.1), 0, 0.1 * S(k * 3.1)] });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Game, Quality, View } from "../../lib/game/engine";
+import type { Game, Quality, TalkView, View } from "../../lib/game/engine";
 import { LEARN } from "../../lib/game/campus";
 import "./campus-game.css";
 
@@ -13,7 +13,7 @@ const icons = {
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 const levels: [Quality, string][] = [["nhe", "Nhẹ"], ["vua", "Vừa"], ["dep", "Đẹp"]];
 
-const shortcuts = [["W A S D", "Đi"], ["Shift", "Giữ để chạy"], ["Phím cách", "Nhảy"], ["E", "Tương tác"], ["Q / R", "Xoay camera"], ["+ / −", "Phóng to, thu nhỏ"], ["M", "Bản đồ"], ["F", "Toàn màn hình"], ["Esc", "Đóng bảng"]];
+const shortcuts = [["W A S D", "Đi"], ["Shift", "Giữ để chạy"], ["Phím cách", "Nhảy"], ["E", "Tương tác, nói chuyện"], ["1 2 3", "Chọn câu đáp"], ["Q / R", "Xoay camera"], ["+ / −", "Phóng to, thu nhỏ"], ["M", "Bản đồ"], ["F", "Toàn màn hình"], ["Esc", "Đóng bảng"]];
 // Điện thoại bắt đầu ở mức nhẹ, máy tính ở mức đẹp; máy chậm thì game tự hạ độ nét
 const startLevel = (): Quality => (Math.min(screen.width, screen.height) < 600 ? "nhe" : matchMedia("(pointer: coarse)").matches ? "vua" : "dep");
 
@@ -50,9 +50,31 @@ function Stick({ turned, onMove, onTap }: { turned: boolean; onMove: (x: number,
   );
 }
 
+// Khung hội thoại: câu của NPC, các câu mình có thể đáp, giải thích ngắn. Không tự đóng; người chơi bấm mới sang câu mới hoặc kết thúc.
+function Talk({ talk, touch, onAnswer, onLeave }: { talk: TalkView; touch: boolean; onAnswer: (i: number) => void; onLeave: () => void }) {
+  const [pinyin, setPinyin] = useState(true), [meaning, setMeaning] = useState(true);
+  return (
+    <section className={`g-talk${pinyin ? "" : " no-py"}${meaning ? "" : " no-vi"}`} role="dialog" aria-label={`Nói chuyện với ${talk.vi}`}>
+      <header><b lang="zh-CN">{talk.zh}</b><span>{talk.vi} · {talk.bond}</span>
+        <button aria-pressed={pinyin} onClick={() => setPinyin(!pinyin)}>Pinyin</button><button aria-pressed={meaning} onClick={() => setMeaning(!meaning)}>Nghĩa</button>
+        {!talk.end && <button className="g-bye" onClick={onLeave}>Kết thúc</button>}</header>
+      <div className="g-say" key={talk.text[0]}>
+        {talk.said && <p className="g-said"><span>Bạn:</span> <b lang="zh-CN">{talk.said[0]}</b> <i>{talk.said[1]}</i></p>}
+        {talk.note && <p className={talk.odd ? "g-fix" : "g-fix good"}>{talk.note}</p>}
+        <p className="g-line"><b lang="zh-CN">{talk.text[0]}</b><i>{talk.text[1]}</i><span>{talk.text[2]}</span></p>
+      </div>
+      <div className="g-picks">
+        {talk.choices.map((c, i) => <button key={c[0]} onClick={() => onAnswer(i)}>{!touch && <kbd>{i + 1}</kbd>}<b lang="zh-CN">{c[0]}</b><i>{c[1]}</i><span>{c[2]}</span></button>)}
+        {talk.end && <button className="g-done" onClick={onLeave}>{!touch && <kbd>E</kbd>}<b lang="zh-CN">再见！</b><i>Zàijiàn!</i><span>Tạm biệt</span></button>}
+      </div>
+      {talk.ext.length > 0 && <footer><em>Từ mở rộng</em>{talk.ext.map((w) => <span key={w[0]}><b lang="zh-CN">{w[0]}</b> {w[1]} {w[2]}</span>)}</footer>}
+    </section>
+  );
+}
+
 export default function CampusGame() {
   const host = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null), game = useRef<Game | null>(null);
-  const [view, setView] = useState<View | null>(null), [percent, setPercent] = useState(0), [error, setError] = useState(""), [panel, setPanel] = useState(false), [fade, setFade] = useState(false), [help, setHelp] = useState(true), [moving, setMoving] = useState(false);
+  const [view, setView] = useState<View | null>(null), [percent, setPercent] = useState(0), [error, setError] = useState(""), [panel, setPanel] = useState(false), [fade, setFade] = useState(false), [help, setHelp] = useState(true), [moving, setMoving] = useState(false), [sure, setSure] = useState(false);
   const [touch, setTouch] = useState(true), [canFull, setCanFull] = useState(false);
   const [phone, setPhone] = useState(false), [turned, setTurned] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -104,14 +126,16 @@ export default function CampusGame() {
   const top = view?.mode === "toancanh", ready = percent >= 100 && view;
 
   return (
-    <div ref={frame} className={`game${moving ? " moving" : ""}${touch ? "" : " desk"}${phone ? " phone" : ""}${turned ? " turned" : ""}`}>
+    <div ref={frame} className={`game${moving ? " moving" : ""}${touch ? "" : " desk"}${phone ? " phone" : ""}${turned ? " turned" : ""}${view?.talk ? " talking" : ""}${view?.busy ? " waking" : ""}`}>
       <div ref={host} className="g-host" />
       <div ref={labels} className="g-labels" aria-hidden="true" />
-      <div className={`g-fade${fade ? " on" : ""}`} />
-      {!ready && !error && <div className="g-load"><b lang="zh-CN">京华大学</b><span>{turned ? "Xoay ngang điện thoại để chơi" : "Đang mở cổng trường"}</span><div><i style={{ width: `${percent}%` }} /></div></div>}
+      <div className={`g-fade${fade || view?.veil ? " on" : ""}`} />
+      {!ready && !error && <div className="g-load"><b lang="zh-CN">京华大学</b><span>{turned ? "Xoay ngang điện thoại để chơi" : "Đang chuẩn bị trường học"}</span><div><i style={{ width: `${percent}%` }} /></div></div>}
       {error && <div className="g-load"><b>Chưa mở được</b><span>{error}</span><button onClick={() => location.reload()}>Tải lại</button></div>}
       {ready && !error && <>
-        {touch && <Stick turned={turned} onTap={(x, y) => game.current?.tap(x, y)} onMove={(x, y) => { game.current?.stick(x, y); setMoving(x !== 0 || y !== 0); if (x || y) setHelp(false); }} />}
+        {view.talk && <Talk talk={view.talk} touch={touch} onAnswer={(i) => game.current?.answer(i)} onLeave={() => game.current?.leave()} />}
+        {view.busy && <button className="g-skip" onClick={() => game.current?.skipWake()}>Bỏ qua</button>}
+        {touch && !view.talk && <Stick turned={turned} onTap={(x, y) => game.current?.tap(x, y)} onMove={(x, y) => { game.current?.stick(x, y); setMoving(x !== 0 || y !== 0); if (x || y) setHelp(false); }} />}
         <div className="g-top">
           <Link href="/" className="g-btn" aria-label="Thoát game"><Icon d={icons.out} /></Link>
           <div className="g-place"><b lang="zh-CN">{view.place.zh}</b><span>{view.place.vi}</span></div>
@@ -126,19 +150,25 @@ export default function CampusGame() {
           <button className="g-key g-jump" {...press(() => game.current?.jump())}><b lang="zh-CN">跳</b><span>Nhảy</span></button></>}
           {view.action && <button className="g-act" {...press(() => game.current?.act())}><b lang="zh-CN">{view.action.zh}</b><span>{view.action.vi}</span>{!touch && <kbd>E</kbd>}</button>}
         </div>
-        {help && <div className="g-help">{turned ? "Xoay ngang điện thoại. Kéo góc trái để đi, chạm 文 để đọc." : touch ? "Kéo góc trái để đi, kéo màn hình để nhìn quanh. Chạm 文 để tìm và đọc chữ Hán." : "WASD hoặc phím mũi tên để đi, Shift để chạy, phím cách để nhảy. Kéo chuột để xoay camera, cuộn để phóng. Bấm 文 để tìm và đọc chữ Hán."}</div>}
+        {help && !view.talk && !view.busy && <div className="g-help">{turned ? "Xoay ngang điện thoại. Kéo góc trái để đi, chạm 文 để đọc." : touch ? "Kéo góc trái để đi, kéo màn hình để nhìn quanh. Chạm 文 để tìm và đọc chữ Hán." : "WASD hoặc phím mũi tên để đi, Shift để chạy, phím cách để nhảy. Kéo chuột để xoay camera, cuộn để phóng. Bấm 文 để tìm và đọc chữ Hán."}</div>}
         {view.toast && <div className="g-toast"><b lang="zh-CN">{view.toast.zh}</b><i>{view.toast.pinyin}</i><span>{view.toast.vi}</span></div>}
         {view.card && <div className="g-card" role="dialog" aria-label={view.card.vi}><button aria-label="Đóng" onClick={() => game.current?.closeCard()}><Icon d={icons.close} /></button><b lang="zh-CN">{view.card.zh}</b><i>{view.card.pinyin}</i><strong>{view.card.vi}</strong><span>{view.card.note}</span>{view.card.rows && <dl>{view.card.rows.map(([zh, py, vi]) => <div key={zh}><dt lang="zh-CN">{zh}</dt><dd><i>{py}</i> {vi}</dd></div>)}</dl>}</div>}
         {panel && <div className="g-panel">
-          <p className="g-clock"><b>{view.time}</b> <span lang="zh-CN">{view.period.zh}</span> {view.period.vi}</p>
+          <p className="g-clock">Ngày {view.day} · <b>{view.time}</b> <span lang="zh-CN">{view.period.zh}</span> {view.period.vi}</p>
           <h2><span lang="zh-CN">文</span> Chữ Hán trong trường <em>{view.read.length}/{LEARN.length}</em></h2>
           <ul className="g-finds">{LEARN.map((s) => { const done = view.read.includes(s.id), on = view.guide === s.id; return <li key={s.id} className={done ? "ok" : ""}><button aria-pressed={on} onClick={() => { game.current?.guide(on ? null : s.id); if (!on) setPanel(false); }}><span>{done && <b lang="zh-CN">{s.zh} </b>}{s.name}</span><em>{on ? "Thôi" : "Chỉ đường"}</em></button></li>; })}</ul>
+          <h2><span lang="zh-CN">聊</span> Bạn bè và thầy cô</h2>
+          <ul className="g-finds g-who">{view.friends.map((f) => { const on = view.guide === f.id; return <li key={f.id}><button aria-pressed={on} onClick={() => { game.current?.guide(on ? null : f.id); if (!on) setPanel(false); }}><span><b lang="zh-CN">{f.zh}</b> {f.vi}<small>{f.doing} · {f.bond}</small></span><em>{on ? "Thôi" : "Chỉ đường"}</em></button></li>; })}</ul>
+          <h2>Ngày của bạn</h2>
+          <div className="g-levels"><button onClick={() => { setPanel(false); game.current?.goRoom(); }}>Về phòng mình</button><button onClick={() => { setPanel(false); game.current?.newDay(); }}>Sang ngày mới</button></div>
           <h2>Hình ảnh</h2>
           <div className="g-levels">{levels.map(([q, name]) => <button key={q} aria-pressed={view.quality === q} onClick={() => game.current?.quality(q)}>{name}</button>)}</div>
           <p className="g-note">Đang chạy {view.fps} khung hình/giây. Máy chậm sẽ tự giảm độ nét.</p>
           {canFull && <button className="g-full" onClick={full}><Icon d={icons.full} />Toàn màn hình</button>}
           {!touch && <><h2>Phím bấm</h2><dl className="g-map">{shortcuts.map(([k, what]) => <div key={k}><dt>{k}</dt><dd>{what}</dd></div>)}</dl></>}
-          <p className="g-note">Bản chơi thử. Tiến độ chưa được lưu.</p>
+          <h2>Tiến trình</h2>
+          <p className="g-note">Game tự lưu vị trí, ngày giờ và quan hệ trên máy này. Lần sau mở lại, bạn chơi tiếp từ chỗ cũ.</p>
+          <button className="g-full" onClick={() => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 4000); return; } game.current?.reset(); location.reload(); }}>{sure ? "Bấm lần nữa để xóa và chơi lại" : "Chơi lại từ đầu"}</button>
         </div>}
       </>}
     </div>

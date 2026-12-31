@@ -6,6 +6,7 @@ import { railing } from "./architecture";
 const steel = 0.42, pale = rgb("#dcdad3"), black = rgb("#2b2e30");
 
 export function lamp(k: Kit, x: number, y: number) {
+  k.lamps.push([x, y]);
   k.place(x, y).pole("metal", 0, 0, 0, 0.5, 0.13, 0.09, 12, 0.3).pole("metal", 0, 0, 0.5, 4.3, 0.055, 0.04, 10, 0.3);
   k.rod("metal", [-0.55, 4.3, 0], [0.55, 4.3, 0], 0.03, 0.3);
   for (const s of [-0.55, 0.55]) k.pole("metal", s, 0, 4.18, 4.3, 0.2, 0.05, 12, 0.3).pole("lit", s, 0, 4.0, 4.18, 0.12, 0.18, 12, rgb("#fff3dc"));
@@ -155,3 +156,10 @@ export function extraMaterials() {
   return { net: new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }) };
 }
 export { railing, pale };
+
+export function vending(k: Kit, x: number, y: number, a: number) { // máy bán nước tự động
+  k.place(x, y, 0, a).box("paint", -0.55, 0.55, 0.05, 1.9, -0.4, 0.35, { tint: rgb("#c9474d"), low: 0.8, solid: true, camera: false }).box("paint", -0.48, 0.24, 0.62, 1.78, 0.35, 0.36, { tint: black, skip: "k" });
+  const c = ["#e8f3f7", "#f2c14e", "#7fb069", "#e4572e", "#8fb8de"];
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) k.box("lit", -0.45 + i * 0.115, -0.37 + i * 0.115, 0.68 + j * 0.28, 0.88 + j * 0.28, 0.36, 0.375, { tint: rgb(c[(i + j * 2) % 5]), skip: "k" });
+  k.box("lit", 0.31, 0.47, 1.35, 1.55, 0.35, 0.36, { tint: rgb("#a9d8e6"), skip: "k" }).box("paint", -0.45, 0.2, 0.2, 0.45, 0.35, 0.36, { tint: black, skip: "k" });
+}

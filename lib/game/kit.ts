@@ -18,6 +18,7 @@ const FACES: [number[], number[], number, number, number][] = [
 export class Kit {
   buckets = new Map<string, Bucket>();
   m = new THREE.Matrix4();
+  lamps: [number, number][] = []; // để ban đêm biết chỗ nào có đèn
   private q = new THREE.Matrix3();
   private v = new THREE.Vector3();
   private yaw = 0;

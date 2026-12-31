@@ -21,7 +21,7 @@ const rnd = random(4711);
 export type Win = { w: number; h: number; sill: number };
 type WallOptions = {
   x0: number; x1: number; y0: number; floors: number; fh: number; bay: number; mat: string; win: Win;
-  frame?: Tint; trim?: string; tint?: Tint; ac?: number; balcony?: number; lintel?: boolean; skip?: (bay: number, floor: number) => boolean; simple?: boolean; pilaster?: boolean;
+  frame?: Tint; trim?: string; tint?: Tint; ac?: number; balcony?: number; lintel?: boolean; skip?: (bay: number, floor: number) => boolean; open?: (bay: number, floor: number) => boolean; simple?: boolean; pilaster?: boolean;
 };
 
 export function windowUnit(k: Kit, x0: number, x1: number, y0: number, y1: number, frame: Tint, simple = false, z = -0.24) {
@@ -56,6 +56,7 @@ export function wall(k: Kit, o: WallOptions) {
     }
     for (let i = 0; i < n; i++) {
       const c = o.x0 + (i + 0.5) * bay;
+      if (o.open?.(i, f)) continue; // cửa sổ thật, nhìn vào phòng thật
       if (o.skip?.(i, f)) { k.box(o.mat, c - w / 2, c + w / 2, a, b, -0.3, 0, { tint: o.tint, skip: "ewtbk" }); continue; }
       windowUnit(k, c - w / 2, c + w / 2, a, b, frame, o.simple);
       if (o.simple) continue;

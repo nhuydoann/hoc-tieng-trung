@@ -2,12 +2,14 @@ import * as THREE from "three";
 import { leafTexture, makeSurfaces } from "./textures";
 
 export const clock = { value: 0 }; // giây, dùng cho gió và nước
+// Theo giờ trong ngày: phòng sáng đèn tới đâu, lá nhận bao nhiêu nắng
+export const mood = { lamps: { value: 0 }, leaf: { value: 1 } };
 
 // Kính nhìn thấy phòng bên trong: tính tia nhìn trong một căn phòng giả, chỉ tốn một tứ giác mỗi cửa sổ.
 const ROOM_VERTEX = `
 attribute vec4 aRoom; attribute float aSeed; varying vec4 vRoom; varying float vSeed; varying vec3 vRay;`;
 const ROOM_FRAGMENT = `
-varying vec4 vRoom; varying float vSeed; varying vec3 vRay;
+uniform float uLamps; varying vec4 vRoom; varying float vSeed; varying vec3 vRay;
 float h1(float n){ return fract(sin(mod(n, 97.31)*12.9898)*4375.5453); }
 vec3 roomColor(){
   float sd = floor(vSeed + 0.5); vec3 d = normalize(vRay); d.z = min(d.z, -0.08);
@@ -17,7 +19,7 @@ vec3 roomColor(){
   float tx = d.x > 0.0 ? (hi.x-p.x)/d.x : (d.x < 0.0 ? (lo.x-p.x)/d.x : 1e3);
   float ty = d.y > 0.0 ? (hi.y-p.y)/d.y : (d.y < 0.0 ? (lo.y-p.y)/d.y : 1e3);
   float tz = (lo.z)/d.z; float t = min(tx, min(ty, tz)); vec3 q = p + d*t;
-  float lit = step(0.42, h1(sd*1.7)); float warm = h1(sd*2.3);
+  float lit = step(mix(0.42, 0.36, uLamps), h1(sd*1.7)); float warm = h1(sd*2.3);
   vec3 wall = mix(vec3(0.62,0.60,0.54), vec3(0.50,0.56,0.58), step(0.5, warm)); vec3 c;
   if (t == tz) { c = wall;
     vec2 b = vec2(q.x/(hi.x), (q.y-lo.y)/(hi.y-lo.y));
@@ -29,7 +31,7 @@ vec3 roomColor(){
     if (d.y > 0.0) { c = vec3(0.62); float s = abs(fract(q.z*0.55)-0.5); if (s < 0.09 && lit > 0.5) c = vec3(3.2,3.0,2.6); }
     else c = vec3(0.30,0.24,0.18);
   } else c = wall*0.82;
-  float fall = mix(0.30, 1.0, lit); c *= fall * mix(1.0, 0.62, clamp(-q.z/deep,0.0,1.0));
+  float fall = mix(mix(0.30, 0.03, uLamps), 1.0, lit); c = mix(c, c*vec3(1.12,0.95,0.72), uLamps*lit); c *= fall * mix(1.0, 0.62, clamp(-q.z/deep,0.0,1.0));
   // rèm
   float open = h1(sd*5.3); float edge = open < 0.35 ? 0.34 : 0.1; float u = vRoom.x/size.x;
   if (open < 0.72 && (u < edge || u > 1.0-edge*0.8)) { float fold = 0.8+0.2*sin(u*70.0); c = mix(vec3(0.58,0.54,0.46), vec3(0.42,0.5,0.52), step(0.5,h1(sd*7.7)))*fold*0.62; }
@@ -39,11 +41,12 @@ vec3 roomColor(){
 function roomMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: "#0b1013", roughness: 0.06, metalness: 0, envMapIntensity: 1.25 });
   m.onBeforeCompile = (s) => {
+    s.uniforms.uLamps = mood.lamps;
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>" + ROOM_VERTEX).replace("#include <begin_vertex>", `#include <begin_vertex>
       vRoom = aRoom; vSeed = aSeed; { vec3 w = (modelMatrix*vec4(position,1.0)).xyz;
       vec3 look = isOrthographic ? -vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]) : w - cameraPosition;
       vec3 n = normalize(normal), side = normalize(cross(vec3(0.0,1.0,0.0), n)); vRay = vec3(dot(look,side), look.y, dot(look,n)); }`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>" + ROOM_FRAGMENT).replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += roomColor()*0.62;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>" + ROOM_FRAGMENT).replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += roomColor()*mix(0.62, 0.95, uLamps);");
   };
   return m;
 }
@@ -52,7 +55,7 @@ function roomMaterial() {
 export function foliage(map: THREE.Texture, sway: number, cut = 0.42) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: cut, side: THREE.DoubleSide, vertexColors: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uClock = clock;
+    s.uniforms.uClock = clock; s.uniforms.uLeaf = mood.leaf;
     s.vertexShader = "uniform float uClock;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
       #ifdef USE_INSTANCING
       float ph = instanceMatrix[3][0]*0.7 + instanceMatrix[3][2]*0.5;
@@ -60,8 +63,8 @@ export function foliage(map: THREE.Texture, sway: number, cut = 0.42) {
       float ph = 0.0;
       #endif
       transformed.x += sin(uClock*1.3 + ph + position.y*0.9)*${sway.toFixed(3)}*max(position.y,0.0); transformed.z += cos(uClock*1.05 + ph + position.x)*${(sway * 0.7).toFixed(3)}*max(position.y,0.0);`);
-    s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0"))
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.2; // nắng xuyên qua lá");
+    s.fragmentShader = "uniform float uLeaf;\n" + s.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0"))
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.2 * uLeaf; // nắng xuyên qua lá");
   };
   return m;
 }
