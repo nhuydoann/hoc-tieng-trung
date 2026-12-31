@@ -8,6 +8,8 @@ export const words = {
   home: ["学习主页", "xuéxí zhǔyè", "Trang chủ học tập"],
   materials: ["课程资料", "kèchéng zīliào", "Tài liệu bài học"],
   homework: ["作业", "zuòyè", "Bài tập về nhà"],
+  text: ["课文", "kèwén", "Bài khóa"],
+  vocab: ["词汇", "cíhuì", "Từ vựng"],
   dashboard: ["学习概况", "xuéxí gàikuàng", "Tổng quan học tập"],
   world: ["迷你世界", "mínǐ shìjiè", "Thế giới mini"],
   wave: ["挥手", "huīshǒu", "Vẫy tay"],

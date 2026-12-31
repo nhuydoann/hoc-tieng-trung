@@ -3,8 +3,8 @@
 import Zh from "../../components/zh";
 import { useEffect, useState } from "react";
 import Homework from "../../components/homework";
-
-const materials = ["Bài khóa", "Từ vựng", "Ngữ pháp", "Kiến thức mở rộng", "Bài luyện tập trong bài học"];
+import NotebookGate from "../../components/notebook-gate";
+import ChapterList from "../../components/chapter-list";
 
 export default function NotebookPage() {
   const [tab, setTab] = useState<"materials" | "homework">("materials");
@@ -25,14 +25,7 @@ export default function NotebookPage() {
         </button>
       </div>
       {tab === "materials" ? (
-        <div className="cards">
-          {materials.map((title) => (
-            <div className="card" key={title}>
-              <h3>{title}</h3>
-              <p>Chưa có nội dung.</p>
-            </div>
-          ))}
-        </div>
+        <NotebookGate>{(profile) => <ChapterList teacher={profile.role === "teacher"} />}</NotebookGate>
       ) : (
         <Homework />
       )}

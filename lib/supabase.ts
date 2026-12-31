@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isPreview, readOnlyFetch } from "./preview";
 
 // Chỉ dùng khóa công khai (publishable). Quyền xem/sửa dữ liệu do database (RLS) quyết định.
 let client: SupabaseClient | null = null;
@@ -8,7 +9,7 @@ export function getSupabase() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) throw new Error("Thiếu cài đặt Supabase trên Vercel.");
-    client = createClient(url.replace(/\/+$/, ""), key);
+    client = createClient(url.replace(/\/+$/, ""), key, isPreview ? { global: { fetch: readOnlyFetch } } : undefined);
   }
   return client;
 }

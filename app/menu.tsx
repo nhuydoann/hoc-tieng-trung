@@ -32,6 +32,7 @@ function Icon({ d }: { d: string }) {
 export default function Menu() {
   let path = usePathname();
   if (path === "/dang-nhap" || path === "/dang-ky") path = "/tai-khoan";
+  if (path.startsWith("/notebook/")) path = "/notebook";
 
   const pending = useHomeworkCount(path);
 

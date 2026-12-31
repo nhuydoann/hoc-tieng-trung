@@ -1,5 +1,6 @@
 import Zh from "../components/zh";
 import WordToast from "../components/word-toast";
+import PreviewBanner from "../components/preview-banner";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import "./globals.css";
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div className="shell">
           <Menu />
           <main className="content">
+            <PreviewBanner />
             <Link href="/" className="brand">
               <span lang="zh-CN">你好</span> <Zh w="home" />
             </Link>
