@@ -2,7 +2,6 @@ import Zh from "../../components/zh";
 import type { WordKey } from "../../lib/words";
 const titles: Record<string, WordKey> = {
   game: "game",
-  flashcard: "flashcard",
   test: "test",
 };
 

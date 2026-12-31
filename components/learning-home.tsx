@@ -71,7 +71,7 @@ function StudentHome({ name }: { name: string }) {
           items={[
             { label: "Bài học cần hoàn thành" },
             { label: `Bài tập chưa nộp: ${pending}`, href: "/notebook?tab=homework" },
-            { label: "Thẻ từ cần ôn" },
+            { label: "Thẻ từ cần ôn", href: "/flashcard" },
             { label: "Nhiệm vụ trò chơi mới" },
           ]}
         />
