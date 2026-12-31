@@ -115,7 +115,7 @@ function put(name, list, shaped) {
 // cạp quần và cạp váy nằm khuất dưới áo: thu vào trong một chút để không lòi ra khi gập hông
 for (const [name, list] of Object.entries(pieces)) if (list[0].slot === "bottom") for (const m of list) { m.positions = Array.from(m.positions); for (let i = 0; i < m.positions.length; i += 3) { const k = 0.032 * st(0.54, 0.62, m.spread[i + 1]); for (let c = 0; c < 3; c++) m.positions[i + c] -= m.normals[i + c] * k; } }
 // mép trên của bắp chân nằm khuất trong quần, váy: thu vào để không đâm qua váy lúc nhấc chân
-for (const m of pieces.skin_calf) { const p = Array.from(m.positions); for (let i = 0; i < p.length; i += 3) { const k = 0.07 * st(0.375, 0.42, m.spread[i + 1]); for (let c = 0; c < 3; c++) p[i + c] -= m.normals[i + c] * k; } m.positions = p; }
+for (const m of pieces.skin_calf) { const p = Array.from(m.positions); for (let i = 0; i < p.length; i += 3) { const k = 0.07 * st(0.4, 0.425, m.spread[i + 1]); for (let c = 0; c < 3; c++) p[i + c] -= m.normals[i + c] * k; } m.positions = p; }
 for (const [name, list] of Object.entries(pieces)) if (!/^(face|eyes|closed)_/.test(name)) put(name, list.map((m) => ({ ...m, mat: m.slot })), false);
 put("face_f", faceParts(false), true); put("face_m", faceParts(true), true);
 writeFileSync(process.argv[3], await new NodeIO().writeBinary(doc)); console.log(bones.length, "xương", Object.keys(pieces).length, "mảnh");
