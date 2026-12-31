@@ -1,4 +1,4 @@
-// Bản thử (preview) đang dùng chung database thật, nên chỉ cho ĐỌC
+// Bản thử (preview) dùng database thử riêng và chỉ cho ĐỌC
 export const isPreview = process.env.NEXT_PUBLIC_DEPLOY_ENV === "preview";
 
 export async function readOnlyFetch(input: RequestInfo | URL, init?: RequestInit) {
