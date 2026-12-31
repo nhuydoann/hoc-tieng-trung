@@ -35,6 +35,18 @@ export const SIGNS: Sign[] = [
   { id: "motto", zh: "学而时习之", pinyin: "xué ér shí xí zhī", vi: "Học thì phải thường xuyên ôn tập", note: "Câu trong Luận Ngữ của Khổng Tử, chữ cổ nên khác tiếng Trung hằng ngày.", x: 16.6, y: 0, r: 3.4 },
 ];
 
+// Vật thể đọc được: chỉ những gì khai báo ở đây mới có biểu tượng 文. Biển khác chỉ để trang trí.
+export type Board = { x: number; y: number; h: number; w: number; tall: number; a: number }; // tâm mặt chữ, rộng, cao, hướng mặt (0 = nhìn về nam)
+export type Learn = { id: string; zh: string; pinyin: string; vi: string; note: string; name: string; rows?: [string, string, string][]; icon: [number, number, number]; near: number; stand: [number, number]; boards: Board[] };
+const EAST = Math.PI / 2, WEST = -Math.PI / 2;
+export const POST = { x: 20.6, y: 4.9 };
+export const LEARN: Learn[] = [
+  { id: "gate", name: "Biển tên trường", zh: "京华大学", pinyin: "Jīnghuá Dàxué", vi: "Đại học Kinh Hoa", note: "大学 dàxué: trường đại học", icon: [75, 0, 9.5], near: 9, stand: [75, 0], boards: [{ x: 75.68, y: 0, h: 7.85, w: 9.2, tall: 1.6, a: EAST }, { x: 74.32, y: 0, h: 7.85, w: 9.2, tall: 1.6, a: WEST }] },
+  { id: "post", name: "Biển chỉ đường", zh: "指路牌", pinyin: "zhǐlùpái", vi: "Biển chỉ đường", note: "Bốn nơi được ghi trên biển:", rows: [["图书馆", "túshūguǎn", "Thư viện"], ["教学楼", "jiàoxuélóu", "Nhà học"], ["宿舍", "sùshè", "Ký túc xá"], ["体育场", "tǐyùchǎng", "Khu thể thao"]], icon: [POST.x, POST.y, 3.55], near: 4.2, stand: [POST.x + 1.6, POST.y + 1.6], boards: [{ x: POST.x + 0.08, y: POST.y, h: 2.2, w: 1.8, tall: 1.75, a: EAST }, { x: POST.x - 0.08, y: POST.y, h: 2.2, w: 1.8, tall: 1.75, a: WEST }] },
+  { id: "motto", name: "Bia đá", zh: "学而时习之", pinyin: "xué ér shí xí zhī", vi: "Học thì phải thường xuyên ôn tập", note: "Câu trong Luận Ngữ của Khổng Tử, chữ cổ nên khác tiếng Trung hằng ngày.", icon: [13.8, 0, 2.95], near: 6.5, stand: [17.4, 0], boards: [{ x: 14.42, y: 0, h: 1.38, w: 2.9, tall: 0.8, a: EAST }, { x: 13.18, y: 0, h: 1.38, w: 2.9, tall: 0.8, a: WEST }] },
+  { id: "cafe", name: "Biển hiệu cửa hàng", zh: "咖啡", pinyin: "kāfēi", vi: "Cà phê", note: "喝咖啡 hē kāfēi: uống cà phê. Quán vào được, cửa ở bên trái biển.", icon: [55, 13.6, 4.75], near: 7, stand: [55, 10.6], boards: [{ x: 55, y: 13.82, h: 3.52, w: 4, tall: 0.95, a: 0 }] },
+];
+
 export function buildCampus(physics: Physics) {
   const k = new Kit(physics), tower = new Kit(new Physics()), rnd = random(2027);
   const seats: Seat[] = [], cafeSeats: Seat[] = [], textures: Record<string, THREE.Texture> = {};
@@ -337,6 +349,19 @@ export function buildCampus(physics: Physics) {
   bench(k, 31, 44, Math.PI / 2 * 3 + Math.PI, seats); bench(k, 34, 57.4, Math.PI, seats);
   for (const [x, y] of [[30.6, 34], [30.6, 50], [38, 57.6], [-29.4, 23], [30.4, -22]]) lamp(k, x, y);
   for (let i = 0; i < 9; i++) { const x = 52 + rnd() * 5, y = 49 + rnd() * 8, s = 0.4 + rnd() * 0.7; k.place(x, y, 0, rnd() * 3).box("stone", -s, s, -0.2, s * 0.8, -s * 0.6, s * 0.6, { tint: 0.75, low: 0.6 }).solid(-s, s, 0, s * 0.8, -s * 0.6, s * 0.6, false); }
+
+  // biển chỉ đường 指路牌 ở cuối trục đường, hai mặt có mũi tên đúng hướng
+  {
+    const rows = [["↑", "图书馆", "↓"], ["→", "教学楼", "←"], ["←", "宿舍", "→"], ["↗", "体育场", "↙"]];
+    [EAST, WEST].forEach((a, side) => {
+      const c = document.createElement("canvas"); c.width = 720; c.height = 700; const g = c.getContext("2d")!;
+      rows.forEach((row, i) => { const y = i * 175; g.fillStyle = i % 2 ? "#234f6d" : "#1c4460"; g.fillRect(0, y, 720, 164); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.font = '700 100px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; g.textAlign = "center"; g.fillText(row[1], 410, y + 86); g.font = "700 104px system-ui,sans-serif"; g.fillText(row[side ? 2 : 0], 96, y + 80); });
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; textures["post" + side] = t;
+      k.place(POST.x, POST.y, 0, a).decal("sign:post" + side, -0.9, 0.9, 1.33, 3.07, 0.075);
+    });
+    k.place(POST.x, POST.y, 0, EAST).pole("metal", 0, 0, 0, 3.25, 0.05, 0.05, 12, 0.35).pole("stone", 0, 0, 0, 0.1, 0.26, 0.24, 16).round(0, 0, 0.16, 0, 3);
+    for (let i = 0; i < 4; i++) k.box("paint", -0.92, 0.92, 1.36 + i * 0.437, 1.36 + i * 0.437 + 0.41, -0.06, 0.06, { tint: rgb("#1a3d56") });
+  }
 
   /* ---------- Phố bên ngoài cổng (phông nền có tầng trệt là cửa hàng) ---------- */
   {

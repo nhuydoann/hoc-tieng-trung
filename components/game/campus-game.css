@@ -23,21 +23,27 @@ body.in-game { overflow: hidden; overscroll-behavior: none; position: fixed; ins
 .g-place b { font-size: 18px; } .g-place span { font-size: 13px; }
 .g-side { position: absolute; top: var(--high); right: var(--right); display: flex; gap: 8px; }
 .moving .g-side, .moving .g-top .g-btn { opacity: .38; }
-.moving .g-key:not(.on) { opacity: .6; }
+.moving .g-key:not(.on) { opacity: .72; }
 
+/* Cụm điều khiển hai ngón cái. Cỡ nút theo cạnh ngắn của màn hình; chừa mép cho cử chỉ của iPad */
+.game { --run: clamp(68px, calc(52px + 4.4vmin), 96px); --jump: calc(var(--run) * .82); --stick: clamp(104px, calc(78px + 8.4vmin), 150px); --in: clamp(18px, 5.4vmin, 48px); --lift: clamp(14px, 5.8vmin, 52px); }
 .g-stick { position: absolute; left: 0; bottom: 0; width: 42%; height: 52%; touch-action: none; }
-.g-base { position: absolute; left: calc(var(--edge) + 62px); top: auto; bottom: calc(var(--low) - 46px); width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(40,40,40,.12); opacity: .75; pointer-events: none; }
-.g-base:not(.on) { bottom: calc(var(--low) + 62px); }
-.g-base.on { opacity: .95; }
-.g-knob { position: absolute; inset: 29px; border-radius: 50%; background: rgba(255,255,255,.86); }
+.g-base { position: absolute; left: calc(var(--edge) + var(--in) + var(--stick) / 2); top: auto; bottom: calc(var(--low) + var(--lift) + var(--stick) / 2); width: var(--stick); height: var(--stick); transform: translate(-50%, 50%); border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(40,40,40,.12); opacity: .75; pointer-events: none; }
+.g-base.on { transform: translate(-50%, -50%); opacity: .95; }
+.g-knob { position: absolute; inset: 28%; border-radius: 50%; background: rgba(255,255,255,.86); }
 
-.g-keys { position: absolute; right: var(--right); bottom: var(--low); display: flex; align-items: flex-end; gap: 10px; }
-.g-key, .g-act { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; border-radius: 50%; line-height: 1.1; padding: 0; }
-.g-key { width: 58px; height: 58px; background: rgba(255,255,255,.7); transition: opacity .35s; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.g-key b { font-size: 19px; } .g-key span { font-size: 11px; }
-.g-key.on, .g-key:active { background: #f6adc6; }
-.g-act { order: 3; min-width: 74px; height: 74px; padding: 0 12px; border-radius: 37px; background: #f6adc6; color: #3d1f2b; }
-.g-act b { font-size: 25px; } .g-act span { font-size: 12px; white-space: nowrap; }
+.g-keys { position: absolute; right: calc(var(--right) + var(--in)); bottom: calc(var(--low) + var(--lift)); width: var(--run); height: var(--run); pointer-events: none; }
+.g-key, .g-act { position: absolute; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; border-radius: 50%; line-height: 1.15; padding: 0; touch-action: none; }
+.game .g-key, .game .g-act { touch-action: none; }
+.g-key { background: rgba(255,255,255,.7); transition: background .12s, box-shadow .12s, opacity .35s; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.g-run { inset: 0; } .g-run b { font-size: calc(var(--run) * .34); }
+/* Nhảy: phía trên, lệch trái so với Chạy, hở 16 px giữa hai vòng tròn */
+.g-jump { width: var(--jump); height: var(--jump); right: calc(var(--run) * .5 - var(--jump) * .5 + (var(--run) * .91 + 16px) * .47); bottom: calc(var(--run) * .5 - var(--jump) * .5 + (var(--run) * .91 + 16px) * .883); } .g-jump b { font-size: calc(var(--jump) * .34); }
+.g-key span { font-size: 12px; white-space: nowrap; }
+.g-key:active { background: #ffe4ec; }
+.g-run.on { background: #ef6f98; color: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.85), 0 0 22px 6px rgba(239,111,152,.75); }
+.g-act { right: calc(var(--run) + 18px); bottom: 0; min-width: var(--jump); height: var(--jump); padding: 0 14px; border-radius: 99px; background: #f6adc6; color: #3d1f2b; }
+.g-act b { font-size: 23px; } .g-act span { font-size: 12px; white-space: nowrap; }
 .game button:focus-visible, .game a:focus-visible { outline: 3px solid #b8386b; outline-offset: 2px; }
 
 .g-help { position: absolute; left: 50%; top: calc(var(--high) + 56px); transform: translateX(-50%); width: max-content; max-width: min(420px, 84%); padding: 9px 15px; border-radius: 14px; background: rgba(35,32,30,.72); color: #fff; font-size: 14px; text-align: center; pointer-events: none; }
@@ -66,7 +72,7 @@ body.in-game { overflow: hidden; overscroll-behavior: none; position: fixed; ins
 .desk .g-host canvas { cursor: grab; } .desk .g-host canvas:active { cursor: grabbing; }
 .desk .g-act { height: 52px; flex-direction: row; gap: 9px; padding: 0 16px; border-radius: 26px; } .desk .g-act b { font-size: 21px; } .desk .g-act span { font-size: 14px; }
 .g-act kbd { font: 600 13px/1 system-ui, sans-serif; padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,.75); }
-.desk .g-keys { right: 50%; transform: translateX(50%); bottom: 34px; }
+.desk .g-keys { left: 0; right: 0; width: auto; height: 52px; bottom: 34px; display: flex; justify-content: center; } .desk .g-act { position: static; }
 .desk .g-help { max-width: min(560px, 84%); }
 
 
@@ -76,7 +82,30 @@ body.in-game { overflow: hidden; overscroll-behavior: none; position: fixed; ins
 .phone .g-panel { top: calc(var(--high) + 48px); max-height: calc(100% - 70px); }
 .phone .g-stick { height: 64%; } .phone .g-toast { top: 12%; }
 .phone .g-help { font-size: 13px; top: var(--high); max-width: 42%; }
-.phone .g-key { width: 54px; height: 54px; } .phone .g-act { min-width: 68px; height: 68px; }
 /* Máy đang cầm dọc: xoay cả khung 90 độ, tai thỏ nằm bên trái */
 .turned { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); --edge: max(14px, env(safe-area-inset-top)); --right: max(14px, env(safe-area-inset-bottom)); --low: max(16px, env(safe-area-inset-left)); --high: max(12px, env(safe-area-inset-right)); }
 .turned .g-panel { touch-action: pan-x pan-y; }
+
+/* Biểu tượng 文: mũi nhọn chỉ xuống vật thể; chỉ để nhìn, cú chạm do engine xử lý */
+.g-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; transition: opacity .2s; }
+.g-pin { position: absolute; left: -18px; top: -45px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: #fff; border: 2.5px solid #ef7fa3; color: #b8386b; box-shadow: 0 2px 8px rgba(0,0,0,.28); font-size: 0; transition: background .2s, width .2s; }
+.g-pin::before { content: "文"; font-size: 18px; font-weight: 700; line-height: 1; transform: rotate(45deg) translate(7%, 12%); }
+.g-tip { position: absolute; left: 0; bottom: 60px; transform: translateX(var(--tx, -50%)); width: max-content; padding: 6px 12px; border-radius: 12px; background: rgba(35,32,30,.82); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; } .g-tip:empty { display: none; }
+.g-mark.veiled .g-pin { opacity: .5; }
+.g-mark.chosen .g-pin { background: #ffe4ec; }
+.g-mark.near .g-pin { left: -24px; top: -58px; width: 48px; height: 48px; background: #ef6f98; border-color: #fff; color: #fff; animation: g-beat 1.3s ease-in-out infinite; } .g-mark.near .g-pin::before { font-size: 25px; }
+.g-mark.near .g-tip { bottom: 70px; background: #ef6f98; background: #c23c6d; font-size: 15px; }
+.g-mark.done .g-pin { background: #eef3ea; border-color: #7fa06c; color: #57784a; animation: none; }
+.g-mark.done .g-pin::after { content: "✓"; position: absolute; right: -7px; top: 9px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; background: #57784a; color: #fff; font-size: 11px; font-weight: 700; transform: rotate(45deg); }
+.g-mark.done.near .g-tip { background: rgba(35,32,30,.82); }
+/* Ngoài tầm nhìn: bám mép màn hình, mũi tên chỉ hướng cần quay */
+.g-arrow { display: none; position: absolute; left: -34px; top: -53px; width: 68px; height: 68px; } .g-arrow::after { content: ""; position: absolute; right: -3px; top: 25px; border: 9px solid transparent; border-left: 13px solid #c23c6d; border-right: 0; }
+.g-mark.out .g-arrow { display: block; } .g-mark.out .g-pin { left: -20px; top: -39px; width: 40px; height: 40px; border-radius: 50%; }
+.g-mark.out .g-tip, .g-mark.under .g-tip { bottom: auto; top: 14px; }
+@keyframes g-beat { 50% { box-shadow: 0 0 0 11px rgba(239,111,152,.26), 0 2px 8px rgba(0,0,0,.28); } }
+.g-finds button { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: none; padding: 0; text-align: left; } .g-finds em { font-style: normal; font-weight: 600; color: #9c2f5b; white-space: nowrap; }
+.g-panel .g-finds li { display: flex; align-items: center; gap: 6px; } .g-finds li button { flex: 1; }
+.g-card dl { margin: 8px 0 0; display: grid; gap: 4px; width: 100%; } .g-card dl div { display: flex; gap: 10px; align-items: baseline; } .g-card dt { font-weight: 700; font-size: 17px; min-width: 58px; text-align: left; } .g-card dd { margin: 0; font-size: 13.5px; }
+.phone .g-card { max-height: calc(100% - 70px); overflow: auto; }
+.phone .g-tip { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .g-mark.near .g-pin { animation: none; box-shadow: 0 0 0 7px rgba(239,111,152,.3); } }

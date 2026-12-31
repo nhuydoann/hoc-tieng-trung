@@ -47,6 +47,23 @@ function route(from: string, to: string) {
   return path;
 }
 
+// Đường đi bộ cho người chơi: theo mạng đường, rồi bỏ bớt điểm ngoặt khi đi thẳng được
+export function walkTo(from: [number, number], to: [number, number], open: (a: [number, number], b: [number, number]) => boolean): [number, number][] {
+  if (open(from, to)) return [from, to];
+  const close = (p: [number, number]) => Object.keys(N).filter((n) => !DOORS.has(n)).map((n) => ({ n, d: Math.hypot(N[n][0] - p[0], N[n][1] - p[1]) })).sort((a, b) => a.d - b.d).slice(0, 7).filter((q) => open(p, N[q.n]));
+  const starts = close(from), ends = close(to);
+  if (!starts.length || !ends.length) return [from, to];
+  let best: [number, number][] = [from, to], low = Infinity;
+  for (const s of starts.slice(0, 3)) for (const e of ends.slice(0, 2)) {
+    const line: [number, number][] = [from, ...route(s.n, e.n).map((n) => N[n]), to];
+    let d = 0; for (let i = 1; i < line.length; i++) d += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+    if (d < low) { low = d; best = line; }
+  }
+  const out = [best[0]];
+  for (let i = 0; i < best.length - 1;) { let j = best.length - 1; while (j > i + 1 && !open(best[i], best[j])) j--; out.push(best[j]); i = j; }
+  return out;
+}
+
 /* ---------- Giờ giấc: tiết học, nghỉ giữa giờ, giờ ăn ---------- */
 export function period(minutes: number) {
   const h = minutes / 60;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Game, Quality, View } from "../../lib/game/engine";
-import { SIGNS } from "../../lib/game/campus";
+import { LEARN } from "../../lib/game/campus";
 import "./campus-game.css";
 
 const icons = {
@@ -17,24 +17,32 @@ const shortcuts = [["W A S D", "Đi"], ["Shift", "Giữ để chạy"], ["Phím 
 // Điện thoại bắt đầu ở mức nhẹ, máy tính ở mức đẹp; máy chậm thì game tự hạ độ nét
 const startLevel = (): Quality => (Math.min(screen.width, screen.height) < 600 ? "nhe" : matchMedia("(pointer: coarse)").matches ? "vua" : "dep");
 
+// Nút hành động nhận ngay khi ngón tay đặt xuống. Sự kiện click của Safari không bắn cho ngón thứ hai khi ngón cái kia đang giữ cần đi.
+const press = (run: () => void) => ({
+  onPointerDown: (e: React.PointerEvent) => { if (e.button === 0) { e.preventDefault(); run(); } },
+  onClick: (e: React.MouseEvent) => { if (e.detail === 0) run(); }, // bàn phím và trình đọc màn hình
+});
+
 // Cần điều khiển: chạm vào đâu ở góc trái dưới thì cần hiện ở đó
-function Stick({ turned, onMove }: { turned: boolean; onMove: (x: number, y: number) => void }) {
+function Stick({ turned, onMove, onTap }: { turned: boolean; onMove: (x: number, y: number) => void; onTap: (x: number, y: number) => void }) {
   const area = useRef<HTMLDivElement>(null), base = useRef<HTMLDivElement>(null), knob = useRef<HTMLDivElement>(null);
-  const hold = useRef<{ id: number; x: number; y: number } | null>(null);
+  const hold = useRef<{ id: number; x: number; y: number; far: boolean } | null>(null);
   const move = (e: React.PointerEvent) => {
     const h = hold.current; if (!h || h.id !== e.pointerId) return;
-    const sx = e.clientX - h.x, sy = e.clientY - h.y, dx = turned ? sy : sx, dy = turned ? -sx : sy, d = Math.hypot(dx, dy) || 1, r = 46, k = Math.min(1, r / d);
+    const sx = e.clientX - h.x, sy = e.clientY - h.y, dx = turned ? sy : sx, dy = turned ? -sx : sy, d = Math.hypot(dx, dy) || 1, r = base.current!.offsetWidth * 0.42, k = Math.min(1, r / d);
     knob.current!.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
-    const f = d < 7 ? 0 : Math.min(1, d / r); onMove((dx / d) * f, (-dy / d) * f);
+    if (d > 10) h.far = true;
+    const f = !h.far ? 0 : Math.min(1, d / r); onMove((dx / d) * f, (-dy / d) * f);
   };
   const end = (e: React.PointerEvent) => {
-    if (hold.current?.id !== e.pointerId) return;
+    const h = hold.current; if (h?.id !== e.pointerId) return;
+    if (e.type === "pointerup" && !h.far) onTap(e.clientX, e.clientY); // chạm nhẹ trong vùng cần đi vẫn chọn được vật thể
     hold.current = null; base.current!.removeAttribute("style"); knob.current!.style.transform = ""; base.current!.classList.remove("on"); onMove(0, 0);
   };
   return (
     <div ref={area} className="g-stick" onPointerDown={(e) => {
       if (hold.current) return;
-      e.currentTarget.setPointerCapture(e.pointerId); hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      e.currentTarget.setPointerCapture(e.pointerId); hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false };
       const r = area.current!.getBoundingClientRect(); Object.assign(base.current!.style, { left: `${turned ? e.clientY - r.top : e.clientX - r.left}px`, top: `${turned ? r.right - e.clientX : e.clientY - r.top}px`, bottom: "auto" }); base.current!.classList.add("on");
     }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       <div ref={base} className="g-base"><div ref={knob} className="g-knob" /></div>
@@ -103,7 +111,7 @@ export default function CampusGame() {
       {!ready && !error && <div className="g-load"><b lang="zh-CN">京华大学</b><span>{turned ? "Xoay ngang điện thoại để chơi" : "Đang mở cổng trường"}</span><div><i style={{ width: `${percent}%` }} /></div></div>}
       {error && <div className="g-load"><b>Chưa mở được</b><span>{error}</span><button onClick={() => location.reload()}>Tải lại</button></div>}
       {ready && !error && <>
-        {touch && <Stick turned={turned} onMove={(x, y) => { game.current?.stick(x, y); setMoving(x !== 0 || y !== 0); if (x || y) setHelp(false); }} />}
+        {touch && <Stick turned={turned} onTap={(x, y) => game.current?.tap(x, y)} onMove={(x, y) => { game.current?.stick(x, y); setMoving(x !== 0 || y !== 0); if (x || y) setHelp(false); }} />}
         <div className="g-top">
           <Link href="/" className="g-btn" aria-label="Thoát game"><Icon d={icons.out} /></Link>
           <div className="g-place"><b lang="zh-CN">{view.place.zh}</b><span>{view.place.vi}</span></div>
@@ -114,17 +122,17 @@ export default function CampusGame() {
           <button className="g-btn" aria-label="Menu" aria-expanded={panel} onClick={() => setPanel(!panel)}><Icon d={panel ? icons.close : icons.menu} /></button>
         </div>
         <div className="g-keys">
-          {view.action && <button className="g-act" onClick={() => game.current?.act()}><b lang="zh-CN">{view.action.zh}</b><span>{view.action.vi}</span>{!touch && <kbd>E</kbd>}</button>}
-          {touch && <><button className={`g-key${view.running ? " on" : ""}`} aria-pressed={view.running} onClick={() => game.current?.run()}><b lang="zh-CN">跑</b><span>Chạy</span></button>
-          <button className="g-key" onPointerDown={() => game.current?.jump()}><b lang="zh-CN">跳</b><span>Nhảy</span></button></>}
+          {touch && <><button className={`g-key g-run${view.running ? " on" : ""}`} aria-pressed={view.running} {...press(() => game.current?.run())}><b lang="zh-CN">跑</b><span>Chạy</span></button>
+          <button className="g-key g-jump" {...press(() => game.current?.jump())}><b lang="zh-CN">跳</b><span>Nhảy</span></button></>}
+          {view.action && <button className="g-act" {...press(() => game.current?.act())}><b lang="zh-CN">{view.action.zh}</b><span>{view.action.vi}</span>{!touch && <kbd>E</kbd>}</button>}
         </div>
-        {help && <div className="g-help">{turned ? "Xoay ngang điện thoại. Kéo góc trái để đi, kéo màn hình để nhìn quanh." : touch ? "Kéo góc trái để đi. Kéo màn hình để xoay camera, chụm hai ngón để phóng." : "WASD hoặc phím mũi tên để đi, Shift để chạy, phím cách để nhảy. Kéo chuột để xoay camera, cuộn để phóng."}</div>}
+        {help && <div className="g-help">{turned ? "Xoay ngang điện thoại. Kéo góc trái để đi, chạm 文 để đọc." : touch ? "Kéo góc trái để đi, kéo màn hình để nhìn quanh. Chạm 文 để tìm và đọc chữ Hán." : "WASD hoặc phím mũi tên để đi, Shift để chạy, phím cách để nhảy. Kéo chuột để xoay camera, cuộn để phóng. Bấm 文 để tìm và đọc chữ Hán."}</div>}
         {view.toast && <div className="g-toast"><b lang="zh-CN">{view.toast.zh}</b><i>{view.toast.pinyin}</i><span>{view.toast.vi}</span></div>}
-        {view.card && <div className="g-card" role="dialog" aria-label={view.card.vi}><button aria-label="Đóng" onClick={() => game.current?.closeCard()}><Icon d={icons.close} /></button><b lang="zh-CN">{view.card.zh}</b><i>{view.card.pinyin}</i><strong>{view.card.vi}</strong><span>{view.card.note}</span></div>}
+        {view.card && <div className="g-card" role="dialog" aria-label={view.card.vi}><button aria-label="Đóng" onClick={() => game.current?.closeCard()}><Icon d={icons.close} /></button><b lang="zh-CN">{view.card.zh}</b><i>{view.card.pinyin}</i><strong>{view.card.vi}</strong><span>{view.card.note}</span>{view.card.rows && <dl>{view.card.rows.map(([zh, py, vi]) => <div key={zh}><dt lang="zh-CN">{zh}</dt><dd><i>{py}</i> {vi}</dd></div>)}</dl>}</div>}
         {panel && <div className="g-panel">
           <p className="g-clock"><b>{view.time}</b> <span lang="zh-CN">{view.period.zh}</span> {view.period.vi}</p>
-          <h2><span lang="zh-CN">任务</span> Đọc biển trong trường <em>{view.read.length}/{SIGNS.length}</em></h2>
-          <ul>{SIGNS.map((s) => <li key={s.id} className={view.read.includes(s.id) ? "ok" : ""}>{view.read.includes(s.id) ? <><b lang="zh-CN">{s.zh}</b> {s.vi}</> : <>{s.id === "motto" ? "Tảng đá khắc chữ ở sân trường" : s.vi}</>}</li>)}</ul>
+          <h2><span lang="zh-CN">文</span> Chữ Hán trong trường <em>{view.read.length}/{LEARN.length}</em></h2>
+          <ul className="g-finds">{LEARN.map((s) => { const done = view.read.includes(s.id), on = view.guide === s.id; return <li key={s.id} className={done ? "ok" : ""}><button aria-pressed={on} onClick={() => { game.current?.guide(on ? null : s.id); if (!on) setPanel(false); }}><span>{done && <b lang="zh-CN">{s.zh} </b>}{s.name}</span><em>{on ? "Thôi" : "Chỉ đường"}</em></button></li>; })}</ul>
           <h2>Hình ảnh</h2>
           <div className="g-levels">{levels.map(([q, name]) => <button key={q} aria-pressed={view.quality === q} onClick={() => game.current?.quality(q)}>{name}</button>)}</div>
           <p className="g-note">Đang chạy {view.fps} khung hình/giây. Máy chậm sẽ tự giảm độ nét.</p>
