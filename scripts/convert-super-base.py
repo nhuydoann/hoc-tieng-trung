@@ -1,4 +1,4 @@
-# Chuyển "Chibi Base Mesh" (Eswaran, CC BY 4.0) từ file OBJ thành lib/character3d/super-mesh.ts
+# Chuyển "Chibi Base Mesh" (Eswaran, CC BY 4.0) từ file OBJ thành scripts/character/super-mesh.ts
 # https://sketchfab.com/3d-models/chibi-base-meshblender-26dc2e543fbd486cad313637eac07159
 # Chạy: python3 -I scripts/convert-super-base.py duong/dan/Chibi_hp.obj
 import base64, struct, sys, pathlib
@@ -27,10 +27,10 @@ for f in F:
         triangles += [index[f[0]], index[f[k]], index[f[k + 1]]]
 
 pack = lambda code, values: base64.b64encode(struct.pack("<%d%s" % (len(values), code), *values)).decode()
-out = pathlib.Path(__file__).resolve().parent.parent / "lib/character3d/super-mesh.ts"
+out = pathlib.Path(__file__).resolve().parent.parent / "scripts/character/super-mesh.ts"
 out.write_text(
     "// TỰ ĐỘNG TẠO bởi scripts/convert-super-base.py, không sửa bằng tay.\n"
-    '// "Chibi Base Mesh" của Eswaran, giấy phép CC BY 4.0 (đã đổi kích thước; super.ts hạ tay xuống).\n'
+    '// "Chibi Base Mesh" của Eswaran, giấy phép CC BY 4.0 (đã đổi kích thước; base.ts hạ tay xuống).\n'
     f'export const POSITIONS = "{pack("h", positions)}"; // Int16, chia 8192\n'
     f'export const TRIANGLES = "{pack("H", triangles)}"; // Uint16\n'
 )

@@ -5,7 +5,8 @@ import { makeLight } from "./light";
 import { BED, inHall, inRoom } from "./dorm";
 import { Marks } from "./marks";
 import { clock } from "./materials";
-import { idle, jump, kick, loadMini, lying, Mini, sit, stride, talk as talking, wakeStretch, wave, type Pose } from "./mini";
+import { loadCharacter, SuperChibi, type Look, type Pose } from "../character3d/model";
+import { idle, jump, kick, lying, sit, stride, talk as talking, wakeStretch, wave } from "../character3d/moves";
 import { ACT_VI, SMALL, type Say } from "./npcs";
 import { People, period, type Agent } from "./people";
 import { Physics } from "./physics";
@@ -31,7 +32,7 @@ const ZONES: [string, string, (x: number, y: number) => boolean][] = [
 ];
 const lerpAngle = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-export async function createGame(host: HTMLElement, labels: HTMLElement, onView: (v: View) => void, start: Quality, onStep: (percent: number) => void) {
+export async function createGame(host: HTMLElement, labels: HTMLElement, onView: (v: View) => void, start: Quality, worn: Look, onStep: (percent: number) => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   host.append(renderer.domElement);
   const canvas = renderer.domElement;
@@ -43,9 +44,8 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
   const ratio = () => Math.max(0.75, scale * Math.max(0.8, Math.min(devicePixelRatio, 2, Math.sqrt(budget[quality] / Math.max(1, host.clientWidth * host.clientHeight)))));
 
   onStep(8);
-  const names = ["mini-nu", "npc-nu-1", "npc-nu-2", "npc-nu-3", "npc-nam-1", "npc-nam-2"];
   let done = 0;
-  const [hero, ...others] = await Promise.all(names.map(async (n) => { const m = await loadMini(n); onStep(8 + (++done / names.length) * 42); return m; }));
+  const [mine, crowd] = await Promise.all([false, true].map(async (lite) => { const m = await loadCharacter(lite); onStep(8 + ++done * 21); return m; }));
   await new Promise((r) => setTimeout(r, 20));
 
   const scene = new THREE.Scene(), physics = new Physics();
@@ -54,11 +54,11 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
   scene.add(campus.group);
   onStep(75);
   await new Promise((r) => setTimeout(r, 20));
-  const people = new People(others, physics, campus.seats, campus.cafeSeats, campus.paint, amount);
+  const people = new People(crowd, physics, campus.seats, campus.cafeSeats, campus.paint, amount);
   scene.add(people.group);
   const saved = loadSave(), named = people.agents.filter((a) => a.p.zh && TALKS[a.p.id]), flags = new Set(saved?.flags), rel = saved?.rel ?? {}, times = saved?.times ?? {};
   if (saved) people.load(saved.world); for (const f of flags) if (f.endsWith(".quen")) people.known.add(f.slice(0, -5));
-  const me = new Mini(hero);
+  const me = new SuperChibi(mine, worn);
   scene.add(me.root);
 
   // vòng đánh dấu người chơi khi nhìn từ trên cao
@@ -257,7 +257,7 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
   const rise = (dt: number) => {
     const w = wake!; w.t += dt; const k = Math.max(0, Math.min(1, (w.t - 1.5) / 1.0)), e = k * k * (3 - 2 * k), up = Math.max(0, Math.min(1, (w.t - 4.0) / 0.6)), edge = -8.62;
     if (up > 0) { const u = up * up * (3 - 2 * up); pos.set(edge + (BED.out.x - edge) * u, 0, -BED.out.y); me.root.rotation.set(0, Math.PI / 2, 0); me.pose(idle(t), dt, 9); if (up >= 1) { wake = null; yaw = Math.PI / 2; const h = people.minutes / 60; say(h < 11 ? "早上好！" : "你好！", h < 11 ? "Zǎoshang hǎo!" : "Nǐ hǎo!", `Ngày ${people.day}. ${h < 11 ? "Chào buổi sáng!" : "Chào bạn!"}`, 3.4); keep(); } return; }
-    pos.set(BED.x + (edge - BED.x) * e, (BED.h + 0.12) * (1 - e), -(BED.y + (BED.out.y - BED.y) * e)); me.root.rotation.set((-Math.PI / 2) * (1 - e), (Math.PI / 2) * e, 0);
+    pos.set(BED.x + (edge - BED.x) * e, (BED.h + 0.17) * (1 - e), -(BED.y + (BED.out.y - BED.y) * e)); me.sleep(w.t < 1.2); me.root.rotation.set((-Math.PI / 2 + 0.16) * (1 - e), (Math.PI / 2) * e, 0);
     me.pose(k < 0.35 ? lying(t) : k < 1 ? sit(t, 0.56) : wakeStretch(Math.min(1, (w.t - 2.5) / 1.5)), dt, k < 0.35 ? 30 : 8);
   };
 
@@ -271,7 +271,7 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
         let top = -9; for (const o of [1.15, -1.15, 1.6, -1.6, 0.8, -0.8, 2.1, -2.1]) { const q = face + Math.PI + o, sx = Math.sin(q), cz = Math.cos(q), people2 = people.all.some((n) => { if (n === a || n.hidden) return false; const rx = n.x - mx, rz = -n.y - mz, along = rx * sx + rz * cz; return along > 0.5 && along < 4.4 && Math.abs(rx * cz - rz * sx) < 0.55; }); const score = physics.clear(mx, my, mz, mx + sx * 3.9, my + 0.5, mz + cz * 3.9, 0.25) * 2 - (people2 ? 0.9 : 0) - Math.abs(Math.atan2(Math.sin(q - camYaw), Math.cos(q - camYaw))) * 0.22; if (score > top) { top = score; conv.view = q; } }
       }
       if (t > cardLook) { cardLook = t + 0.2; panelPart = Math.min(0.7, (document.querySelector<HTMLElement>(".g-talk")?.offsetHeight ?? 0) / (host.clientHeight || 1)); }
-      camYaw = lerpAngle(camYaw, conv.view!, 1 - Math.exp(-dt * 3)); camPitch += (0.13 - camPitch) * Math.min(1, dt * 3); dist += (Math.min(5, 2.35 / (1 - panelPart)) - dist) * Math.min(1, dt * 3); yaw = lerpAngle(yaw, face, 1 - Math.exp(-dt * 9)); idleLook = 0;
+      camYaw = lerpAngle(camYaw, conv.view!, 1 - Math.exp(-dt * 3)); camPitch += (0.13 - camPitch) * Math.min(1, dt * 3); dist += (Math.min(6.4, 3 / (1 - panelPart)) - dist) * Math.min(1, dt * 3); yaw = lerpAngle(yaw, face, 1 - Math.exp(-dt * 9)); idleLook = 0;
     }
     const up = conv ? panelPart * 0.5 : 0; if (Math.abs(up - raised) > 0.002) { raised += (up - raised) * Math.min(1, dt * 5); const w = host.clientWidth || 1, h = host.clientHeight || 1; third.setViewOffset(w, h, 0, raised * h, w, h); } else if (!up && raised) { raised = 0; third.clearViewOffset(); }
     if (wake) { camYaw = Math.PI / 4 + 0.35 * Math.sin(wake.t * 0.25); camPitch = 0.42; idleLook = 0; }
@@ -283,8 +283,8 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
       const free = physics.clear(eye.x, eye.y, eye.z, eye.x + dx * dist, eye.y + dy * dist, eye.z + dz * dist, 0.2);
       const target = Math.max(0.55, dist * free); shownDist += (target - shownDist) * (target < shownDist ? 1 - Math.exp(-dt * 30) : 1 - Math.exp(-dt * 4)); // rút nhanh khi chạm tường, lùi ra từ từ
       third.position.set(eye.x + dx * shownDist, Math.max(0.22, eye.y + dy * shownDist), eye.z + dz * shownDist);
-      third.lookAt(eye.x, eye.y + 0.2 + 0.09 * shownDist, eye.z); me.root.visible = shownDist > 0.75;
-      if (conv && !conv.who.hidden) { conv.who.mini.root.visible = true; }
+      third.lookAt(eye.x, eye.y + 0.2 + 0.09 * shownDist, eye.z); me.root.visible = shownDist > 1.15;
+      if (conv && !conv.who.hidden) { conv.who.chibi.root.visible = true; }
       focus.copy(pos).addScaledVector(want.set(-dx, 0, -dz).normalize(), 11); light.follow(focus, 27); light.fog.near = 55; light.fog.far = 330;
     } else {
       isoYaw = lerpAngle(isoYaw, Math.PI / 4 + (isoTurn * Math.PI) / 2, 1 - Math.exp(-dt * 9)); isoShown += (isoSize - isoShown) * (1 - Math.exp(-dt * 7));
@@ -345,14 +345,14 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
 
   return {
     stick: (x: number, y: number) => { stick.x = x; stick.y = y; },
-    jump: doJump, act: () => action?.run(), run: () => { running = !running; }, mode: setMode, turn: () => { isoTurn++; }, center: () => pan.set(0, 0, 0), closeCard: () => { card = null; }, zoom, tap, guide: (id: string | null) => marks.find(id), answer, leave, goRoom, newDay, skipWake, reset: () => { stay = false; clearSave(); },
+    jump: doJump, act: () => action?.run(), run: () => { running = !running; }, mode: setMode, turn: () => { isoTurn++; }, center: () => pan.set(0, 0, 0), closeCard: () => { card = null; }, zoom, tap, dress: (l: Look) => me.dress(l), guide: (id: string | null) => marks.find(id), answer, leave, goRoom, newDay, skipWake, reset: () => { stay = false; clearSave(); },
     quality: (q: Quality) => { quality = q; scale = 1; warm = 0; resize(); },
     // chỉ dùng khi chạy thử tự động
     debug: { look: (a: number) => { camYaw = a; idleLook = 0; }, press: () => action?.run(), draw: (on: boolean) => { draw = on; }, skip: (sec: number) => { const a = performance.now(), n = Math.round(sec * 60); for (let i = 0; i < n; i++) { t += 1 / 60; tick(1 / 60); } return (performance.now() - a) / n; }, at: () => ({ x: pos.x, y: -pos.z, h: pos.y, yaw, speed, grounded, seat: !!seat, fps, dist: shownDist, ball: [ball.position.x, -ball.position.z], calls: renderer.info.render.calls, tris: renderer.info.render.triangles, people: people.all.length }), talk: (id: string) => { const a = people.nameOf(id)!; greet(a); return !!conv; }, conv: () => conv && { key: conv.key, end: conv.end }, state: () => ({ flags: [...flags], rel, times, wake: !!wake, veil }), go: (x: number, y: number, a?: number, p?: number, d?: number) => { wake = null; stand(); pos.set(x, physics.ground(x, -y, 1), -y); vel.set(0, 0, 0); if (a !== undefined) { camYaw = a; yaw = a + Math.PI; } if (p !== undefined) camPitch = p; if (d !== undefined) dist = shownDist = d; idleLook = 0; }, people, iso: (s: number, x = 0, y = 0) => { isoSize = isoShown = s; pan.set(x - pos.x, 0, -y - pos.z); }, clock: (m: number) => { people.minutes = m; } },
     dispose: () => {
       keep(); dead = true; window.removeEventListener("pagehide", hide); document.removeEventListener("visibilitychange", hide); cancelAnimationFrame(raf); watch.disconnect(); blur();
       document.removeEventListener("gesturestart", stop); window.removeEventListener("keydown", key); window.removeEventListener("keyup", key); window.removeEventListener("blur", blur);
-      canvas.removeEventListener("webglcontextlost", lost); people.dispose(); marks.dispose(); campus.dispose(); light.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); labels.replaceChildren();
+      canvas.removeEventListener("webglcontextlost", lost); people.dispose(); me.dispose(); marks.dispose(); campus.dispose(); light.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); labels.replaceChildren();
     },
   };
 }

@@ -1,5 +1,21 @@
 // Hồ sơ NPC: tính cách, sở thích, lịch tương đối, quan hệ. Tên và tính cách theo bản thiết kế (N01–N10).
-import type { Outfit } from "./mini";
+import type { Look, Parts } from "../character3d/model";
+
+// Kiểu người: cùng một Super Chibi, khác tóc và trang phục
+export type Outfit = { top: string; bottom: string; hair: string; shoes: string; bag: string; skin?: string };
+export const KINDS: Parts[] = [
+  { gender: "female", bangs: "f_bangs_air", back_hair: "f_back_medium", top: "top_hoodie", bottom: "m_bottom_trousers", shoes: "f_shoes_sneaker" },
+  { gender: "female", bangs: "f_bangs_middle", back_hair: "f_back_long", top: "f_top_cardigan", bottom: "m_bottom_trousers", shoes: "f_shoes_sneaker", bag: true },
+  { gender: "female", bangs: "f_bangs_air", back_hair: "f_back_ponytail", top: "f_top_cardigan", bottom: "f_bottom_pleated", shoes: "f_shoes_loafer" },
+  { gender: "male", bangs: "m_bangs_natural", back_hair: "m_back_short", top: "top_hoodie", bottom: "m_bottom_trousers", shoes: "m_shoes_campus", bag: true },
+  { gender: "male", bangs: "m_bangs_natural", back_hair: "m_back_layer", top: "f_top_tshirt", bottom: "m_bottom_shorts", shoes: "m_shoes_campus" },
+  { gender: "female", bangs: "f_bangs_middle", back_hair: "f_back_short", top: "top_hoodie", bottom: "f_bottom_pleated", shoes: "f_shoes_sneaker" },
+  { gender: "male", bangs: "m_bangs_middle", back_hair: "m_back_wavy", top: "m_top_cardigan", bottom: "m_bottom_trousers", shoes: "m_shoes_white" },
+  { gender: "female", bangs: "f_bangs_air", back_hair: "f_back_ponytail", top: "f_top_tshirt", bottom: "m_bottom_shorts", shoes: "f_shoes_sneaker" },
+];
+// Màu da NPC viết theo hệ số nhân, đổi sang màu da thật
+const tone: Record<string, string> = { "#ffffff": "#ffe3d5", "#fff4ea": "#ffd9c2", "#fff0e6": "#ffdccb", "#f6e2d2": "#f1c7a5", "#ecd2bd": "#d9a47c" };
+export const lookFor = (kind: number, o: Outfit): Look => ({ ...KINDS[kind], colors: { skin: tone[o.skin ?? "#ffffff"] ?? "#ffd9c2", hair: o.hair, top: o.top, bottom: o.bottom, shoes: o.shoes, bag: o.bag } });
 
 // Nhu cầu, tăng dần theo giờ trong game và giảm khi được đáp ứng
 export const NEEDS = ["hoc", "nghi", "an", "khat", "ban", "vandong", "ngam"] as const;
@@ -33,7 +49,7 @@ export const NAMED: Profile[] = [
     plan: [[7, 9.2, "bongro", 1.6], [9.4, 10.6, "lophoc", 2], [10.6, 11.6, "bongro", 1.2], [11.6, 12.6, "an", 2.2], [13, 14.6, "ngoinghi", 1], [14.6, 18.5, "bongro", 2], [18.5, 19.4, "an", 2]] },
   { id: "N05", zh: "金在民", pinyin: "Jīn Zàimín", vi: "Kim Jae-min", kind: 3, size: 1.05, outfit: { top: "#e6e1d6", bottom: "#2f343c", hair: "#231c1a", shoes: "#5a5e66", bag: "#6d7f6a", skin: "#fff4ea" },
     likes: { hoc: 1.8, vandong: 0.8, ban: 0.5 }, loves: { chay: 0.8, doc: 1 }, chatty: 0.4, pace: 1.4, friends: { N01: 0.5, N06: 0.6 }, plan: [[7, 8, "chay", 2], [8.2, 11.6, "tuhoc", 1.2], [11.8, 12.6, "an", 2], [14, 16, "lophoc", 1.6], [16, 18, "doc", 1.4], [19, 21.5, "tuhoc", 1.4]] },
-  { id: "N06", zh: "张老师", pinyin: "Zhāng lǎoshī", vi: "Thầy Trương", kind: 3, size: 1.07, outfit: { top: "#3f4a5a", bottom: "#2b2e33", hair: "#4a4644", shoes: "#3a332e", bag: "#5b4433", skin: "#f6e2d2" },
+  { id: "N06", zh: "张老师", pinyin: "Zhāng lǎoshī", vi: "Thầy Trương", kind: 6, size: 1.07, outfit: { top: "#3f4a5a", bottom: "#2b2e33", hair: "#4a4644", shoes: "#3a332e", bag: "#5b4433", skin: "#f6e2d2" },
     likes: { hoc: 1, ngam: 1.2, ban: 0.8, vandong: 0 }, loves: { ngamcanh: 0.8, doc: 0.6 }, chatty: 0.6, pace: 1.1, friends: { N10: 0.7, N05: 0.6, N01: 0.6 },
     plan: [[7, 8.2, "ngamcanh", 2], [8.2, 9.6, "lophoc", 2.2], [9.6, 10.6, "doc", 1.4], [10.6, 11.6, "lophoc", 1.6], [12, 12.9, "an", 2.4], [12.9, 14, "doc", 1.4], [14, 15.6, "lophoc", 1.8], [15.6, 18, "ngamcanh", 1.6], [18, 24, "rangoai", 2]], only: ["lophoc", "tuhoc", "doc", "an", "caphe", "ngamcanh", "tangau", "rangoai", "ngoinghi"] },
   { id: "N10", zh: "周阿姨", pinyin: "Zhōu āyí", vi: "Cô Chu", kind: 1, size: 0.97, outfit: { top: "#8a5f86", bottom: "#3a3f46", hair: "#4b4542", shoes: "#5a4a42", bag: "#8a6a4a", skin: "#f6e2d2" },

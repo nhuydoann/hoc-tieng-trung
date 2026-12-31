@@ -1,4 +1,4 @@
-// Tô màu và vẽ nét mặt (các lớp mỏng ôm sát bề mặt đầu). Dùng chung cho Mini và Super.
+// Tô màu và vẽ nét mặt (các lớp mỏng ôm sát bề mặt đầu).
 import { faceZ, gradient, type Field } from "./sdf";
 import type { Group, Mesh, Vec3 } from "./types";
 

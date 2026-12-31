@@ -1,9 +1,9 @@
 "use client";
 
 import Zh from "./zh";
-import { useState } from "react";
-import { palettes, type Character } from "../lib/character";
-import { useCharacter } from "../lib/use-character";
+import { useEffect, useState } from "react";
+import { palettes, starter, wearSlots, type Character, type WearSlot } from "../lib/character";
+import { loadWardrobe, useCharacter, type Item } from "../lib/use-character";
 import Chibi3D, { ChibiPortrait, type Action } from "./chibi3d";
 
 const actions: { id: Exclude<Action, "idle">; icon: string }[] = [
@@ -13,6 +13,8 @@ const actions: { id: Exclude<Action, "idle">; icon: string }[] = [
   { id: "sleep", icon: "😴" },
 ];
 
+const slotNames: Record<WearSlot, string> = { bangs: "Tóc mái", back_hair: "Tóc sau", top: "Áo", bottom: "Quần, váy", shoes: "Giày" };
+
 export default function CharacterProfile({ name }: { name: string }) {
   const [action, setAction] = useState<Action>("idle");
   const { character: saved, wallet, error, save } = useCharacter();
@@ -20,6 +22,12 @@ export default function CharacterProfile({ name }: { name: string }) {
   const [saveError, setSaveError] = useState("");
   const [busy, setBusy] = useState(false);
   const character = draft ?? saved;
+  const editing = !!draft;
+  const [items, setItems] = useState<Item[]>([]);
+
+  useEffect(() => {
+    if (editing) loadWardrobe().then(setItems).catch((err: Error) => setSaveError(err.message));
+  }, [editing]);
 
   async function onSave() {
     if (!draft) return;
@@ -84,12 +92,12 @@ export default function CharacterProfile({ name }: { name: string }) {
             <h3>Đổi ngoại hình</h3>
             <div className="tabs">
               {(["female", "male"] as const).map((g) => (
-                <button key={g} type="button" className={draft.gender === g ? "button" : "button secondary"} aria-pressed={draft.gender === g} onClick={() => setDraft({ ...draft, gender: g })}>
+                <button key={g} type="button" className={draft.gender === g ? "button" : "button secondary"} aria-pressed={draft.gender === g} onClick={() => setDraft(draft.gender === g ? draft : { ...draft, ...(saved.gender === g ? saved : starter[g]), gender: g, skin: draft.skin, hair: draft.hair, shirt: draft.shirt })}>
                   <Zh w={g} />
                 </button>
               ))}
             </div>
-            {(["skin", "shirt"] as const).map((part) => (
+            {(["skin", "hair", "shirt"] as const).map((part) => (
               <fieldset key={part} className="swatches">
                 <legend>{palettes[part].label}</legend>
                 {palettes[part].colors.map((color, i) => (
@@ -105,6 +113,19 @@ export default function CharacterProfile({ name }: { name: string }) {
                 ))}
               </fieldset>
             ))}
+            {wearSlots.map((slot) => {
+              const list = items.filter((i) => i.slot === slot && (!i.gender || i.gender === draft.gender));
+              return list.length > 0 && (
+                <fieldset key={slot} className="swatches">
+                  <legend>{slotNames[slot]}</legend>
+                  {list.map((i) => (
+                    <button key={i.id} type="button" className={draft[slot] === i.id ? "button" : "button secondary"} aria-pressed={draft[slot] === i.id} onClick={() => setDraft({ ...draft, [slot]: i.id })}>
+                      {i.name_vi}
+                    </button>
+                  ))}
+                </fieldset>
+              );
+            })}
             {saveError && <p className="error" role="alert">{saveError}</p>}
             <button type="button" className="button" onClick={onSave} disabled={busy}>{busy ? "Đang lưu…" : "Lưu nhân vật"}</button>
             <button type="button" className="button secondary" onClick={() => { setDraft(null); setSaveError(""); }}>Hủy</button>

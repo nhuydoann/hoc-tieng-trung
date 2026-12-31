@@ -4,10 +4,10 @@
 import * as THREE from "three";
 import { COURT, PITCH, TRACK, type Seat } from "./campus";
 import { COUNTER, DESK } from "./dorm";
-import * as A from "./mini";
-import { Mini, type Outfit, type Pose } from "./mini";
+import * as A from "../character3d/moves";
+import { SuperChibi, type Library, type Pose } from "../character3d/model";
 import { DOORS, N, nearest, route } from "./nav";
-import { GREET, NAMED, NEEDS, PAIRS, SMALL, TYPES, type Act, type Need, type Profile, type Say } from "./npcs";
+import { GREET, lookFor, NAMED, NEEDS, PAIRS, SMALL, TYPES, type Act, type Need, type Outfit, type Profile, type Say } from "./npcs";
 import type { Physics } from "./physics";
 import { bicycle } from "./props";
 import { random } from "./textures";
@@ -55,7 +55,7 @@ function fit(act: Act, h: number) {
 type Spot = { id: number; acts: Act[]; x: number; y: number; yaw: number; h?: number; out: [number, number]; node: string; door?: boolean; circle?: number; slot?: number; who: Agent | null };
 type Point = { x: number; y: number; tight: boolean; door: boolean };
 type Chat = { who: [Agent, Agent]; pair: [Say, Say][]; t: number; line: number };
-export type Body = { mini: Mini; x: number; y: number; h: number; yaw: number; radius: number; hidden?: boolean };
+export type Body = { chibi: SuperChibi; x: number; y: number; h: number; yaw: number; radius: number; hidden?: boolean };
 export type Agent = Body & {
   p: Profile; need: Record<Need, number>; act: Act; spot: Spot | null; stage: "di" | "vao" | "lam" | "ra" | "trong"; path: Point[]; left: number; last: Act[]; chat: Chat | null; cool: number; hold: boolean; pose: { f: (t: number) => Pose; until: number } | null;
   speed: number; phase: number; stuck: number; ghost: number; side: number; seed: number; acc: number; run: number; things: Partial<Record<"phone" | "book" | "cup" | "can", THREE.Object3D>>; hello: number; doneAt: number;
@@ -87,13 +87,13 @@ export class People {
   private scan = 0;
   private turns = CIRCLES.map((_, i) => ({ t: i, slot: 0, pair: null as [Say, Say] | null, k: 0 }));
 
-  constructor(private kinds: THREE.Object3D[], private physics: Physics, seats: Seat[], indoor: Seat[], paint: THREE.Material, amount: number) {
+  constructor(private library: Library, private physics: Physics, seats: Seat[], indoor: Seat[], paint: THREE.Material, amount: number) {
     this.places(seats, indoor);
     const r = this.r;
     for (const p of NAMED) this.join(p, p.outfit!);
     const n = Math.round(46 * amount);
     for (let i = 0; i < n; i++) {
-      const type = TYPES[i % TYPES.length], sport = i % TYPES.length === 2, kind = sport ? [4, 2, 4][i % 3] : [0, 3, 1, 2, 3, 0, 1][i % 7], jitter = <T extends string>(o: Partial<Record<T, number>>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v as number) * (0.7 + r() * 0.6)])) as Partial<Record<T, number>>;
+      const type = TYPES[i % TYPES.length], sport = i % TYPES.length === 2, kind = sport ? [4, 7, 4][i % 3] : [0, 3, 1, 2, 6, 5, 3][i % 7], jitter = <T extends string>(o: Partial<Record<T, number>>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v as number) * (0.7 + r() * 0.6)])) as Partial<Record<T, number>>;
       this.join({ ...type, id: "s" + i, kind, likes: jitter(type.likes), loves: jitter(type.loves ?? {}), chatty: type.chatty * (0.7 + r() * 0.6), pace: type.pace * (0.88 + r() * 0.24) }, this.outfit(sport));
     }
     this.barista();
@@ -133,8 +133,8 @@ export class People {
   }
 
   private body(kind: number, outfit: Outfit, size: number, radius = 0.3): Body {
-    const mini = new Mini(this.kinds[kind], outfit); mini.root.scale.setScalar(size); this.group.add(mini.root);
-    const b: Body = { mini, x: 0, y: 0, h: 0, yaw: 0, radius }; this.all.push(b); return b;
+    const chibi = new SuperChibi(this.library, lookFor(kind, outfit)); chibi.root.scale.setScalar(size); this.group.add(chibi.root);
+    const b: Body = { chibi, x: 0, y: 0, h: 0, yaw: 0, radius }; this.all.push(b); return b;
   }
 
   private join(p: Profile, outfit: Outfit) {
@@ -262,7 +262,7 @@ export class People {
     const moved = Math.hypot(a.x - ox, a.y - oy); a.phase += ((moved / 0.64) * Math.PI) / 1.45; a.stuck = moved < speed * dt * 0.25 ? a.stuck + dt : Math.max(0, a.stuck - dt * 2);
     if (a.stuck > 1.8) { a.stuck = 0; a.ghost = 1.6; }
     const pose = a.stuck > 0.4 ? A.idle(t) : A.stride(a.phase, a.speed > 1.8 ? 0.2 : 0); if (a.act === "dienthoai" && a.p.chatty < 0.5) { pose.armR = [-0.35, 0, 0.42]; pose.foreR = [-1.5, 0, 0.1]; pose.head = [0.26, 0, 0]; }
-    a.mini.pose(a.pose && t < a.pose.until ? { ...pose, ...{ armR: a.pose.f(t).armR, foreR: a.pose.f(t).foreR } } : pose, dt, 22);
+    a.chibi.pose(a.pose && t < a.pose.until ? { ...pose, ...{ armR: a.pose.f(t).armR, foreR: a.pose.f(t).foreR } } : pose, dt, 22);
   }
 
   /* ---------- Một lượt của một người ---------- */
@@ -274,8 +274,8 @@ export class People {
     if (a.chat) { this.chatPose(a, dt, t); return; }
     if (a.stage === "di") { this.walk(a, dt, t, light); this.show(a, a.act === "dienthoai" && a.p.chatty < 0.5 ? "phone" : null); return; }
     const s = a.spot!;
-    if (a.stage === "ra") { const to = a.path[0], d = Math.hypot(to.x - a.x, to.y - a.y), k = Math.min(1, dt * 7); a.x += (to.x - a.x) * k; a.y += (to.y - a.y) * k; if (d < 0.08 || light) { a.path.shift(); a.stage = "di"; } a.mini.pose(A.idle(t), dt, 10); this.show(a, null); return; }
-    if (a.stage === "vao") { const k = Math.min(1, dt * 7), d = Math.hypot(s.x - a.x, s.y - a.y); a.x += (s.x - a.x) * k; a.y += (s.y - a.y) * k; a.yaw = turnTo(a.yaw, s.yaw, dt * 9); a.h += (0 - a.h) * k; if (d < 0.03 || light) { a.x = s.x; a.y = s.y; a.stage = "lam"; } a.mini.pose(s.h !== undefined ? A.sit(t, s.h) : A.idle(t), dt, 10); return; }
+    if (a.stage === "ra") { const to = a.path[0], d = Math.hypot(to.x - a.x, to.y - a.y), k = Math.min(1, dt * 7); a.x += (to.x - a.x) * k; a.y += (to.y - a.y) * k; if (d < 0.08 || light) { a.path.shift(); a.stage = "di"; } a.chibi.pose(A.idle(t), dt, 10); this.show(a, null); return; }
+    if (a.stage === "vao") { const k = Math.min(1, dt * 7), d = Math.hypot(s.x - a.x, s.y - a.y); a.x += (s.x - a.x) * k; a.y += (s.y - a.y) * k; a.yaw = turnTo(a.yaw, s.yaw, dt * 9); a.h += (0 - a.h) * k; if (d < 0.03 || light) { a.x = s.x; a.y = s.y; a.stage = "lam"; } a.chibi.pose(s.h !== undefined ? A.sit(t, s.h) : A.idle(t), dt, 10); return; }
     // đang làm
     const { need } = ACTS[a.act]; a.need[need] = Math.max(0, a.need[need] - 0.07 * min * (a.act === "muanuoc" ? 8 : 1)); if (a.act === "ngoinghi" || a.act === "vephong") a.need.nghi = Math.max(0, a.need.nghi - 0.04 * min);
     a.left -= min; if (a.left <= 0) { this.next(a); return; }
@@ -286,8 +286,8 @@ export class People {
 
   private facePlayer(a: Agent, dt: number, t: number) {
     const want = Math.atan2(this.player.x - a.x, a.y - this.player.y); this.show(a, null);
-    if (a.stage === "lam" && a.spot?.h !== undefined) { const p = A.sit(t + a.seed, a.spot.h, "noi"), off = Math.atan2(S(want - a.yaw), C(want - a.yaw)); p.head = [-0.08, Math.max(-1, Math.min(1, off)) * 0.8, 0]; a.mini.pose(p, dt, 8); return; }
-    a.yaw = turnTo(a.yaw, want, dt * 8); a.mini.pose(a.pose ? a.pose.f(t) : A.talk(t + a.seed, S(t * 0.8 + a.seed) > 0 ? 0.8 : 0.1), dt, 9);
+    if (a.stage === "lam" && a.spot?.h !== undefined) { const p = A.sit(t + a.seed, a.spot.h, "noi"), off = Math.atan2(S(want - a.yaw), C(want - a.yaw)); p.head = [-0.08, Math.max(-1, Math.min(1, off)) * 0.8, 0]; a.chibi.pose(p, dt, 8); return; }
+    a.yaw = turnTo(a.yaw, want, dt * 8); a.chibi.pose(a.pose ? a.pose.f(t) : A.talk(t + a.seed, S(t * 0.8 + a.seed) > 0 ? 0.8 : 0.1), dt, 9);
   }
 
   private show(a: Agent, what: "phone" | "book" | "cup" | "can" | null) {
@@ -298,12 +298,12 @@ export class People {
     else if (what === "phone") { o = new THREE.Mesh(box, dark); o.scale.set(0.055, 0.11, 0.01); o.position.set(-0.11, -0.21, 0.05); o.rotation.set(1.2, 0, 0); }
     else if (what === "cup") { o = new THREE.Mesh(cup, page); o.position.set(-0.03, -0.23, 0.06); o.rotation.set(1.3, 0, 0); }
     else { o = new THREE.Group(); const b = new THREE.Mesh(can, blue), n = new THREE.Mesh(box, blue); n.scale.set(0.03, 0.03, 0.22); n.position.set(0, 0.03, 0.17); n.rotation.x = -0.5; o.add(b, n); o.position.set(0, -0.28, 0.08); o.rotation.set(1.0, 0, 0); }
-    a.mini.hold("foreR", o); a.things[what] = o;
+    a.chibi.hold("foreR", o); a.things[what] = o;
   }
 
   private perform(a: Agent, dt: number, t: number) {
     const s = a.spot!, u = t + a.seed, h = s.h; let p: Pose, hold: Parameters<People["show"]>[1] = null;
-    if (a.pose) { a.mini.pose(h !== undefined ? A.sit(t, h, "noi") : a.pose.f(t), dt, 9); return; }
+    if (a.pose) { a.chibi.pose(h !== undefined ? A.sit(t, h, "noi") : a.pose.f(t), dt, 9); return; }
     switch (a.act) {
       case "doc": p = A.sit(u, h!, "sach"); hold = "book"; if (S(u * 0.19) > 0.93) p.head = [-0.05, 0.5 * S(u * 0.4), 0]; break; // thỉnh thoảng ngẩng lên
       case "dienthoai": p = A.sit(u, h!, "dienthoai"); hold = "phone"; break;
@@ -318,7 +318,7 @@ export class People {
       case "dabong": case "bongro": case "bongban": case "chay": return; // động tác do trận bóng hoặc đường chạy điều khiển
       default: p = S(u * 0.16) > -0.2 ? A.gaze(u) : A.idle(u);
     }
-    this.show(a, hold); a.mini.pose(p, dt, 8);
+    this.show(a, hold); a.chibi.pose(p, dt, 8);
   }
 
   private jog(a: Agent, dt: number, t: number) { // chạy quanh sân, mệt dần rồi về đúng chỗ vào
@@ -326,7 +326,7 @@ export class People {
     a.run += speed * dt; if (a.left <= dt / MINUTE + 0.02 && a.run % total > speed * dt * 1.5) a.left = 0.1; // còn dở vòng thì chạy nốt
     a.phase += speed * dt * 2.55; let d = (half + bend / 2 + a.run) % total;
     if (d < half) { a.x = x - half2 + d; a.y = y - R; a.yaw = Math.PI / 2; } else if ((d -= half) < bend) { const q = d / R - Math.PI / 2; a.x = x + half2 + C(q) * R; a.y = y + S(q) * R; a.yaw = Math.atan2(-S(q), -C(q)); } else if ((d -= bend) < half) { a.x = x + half2 - d; a.y = y + R; a.yaw = -Math.PI / 2; } else { d -= half; const q = d / R + Math.PI / 2; a.x = x - half2 + C(q) * R; a.y = y + S(q) * R; a.yaw = Math.atan2(-S(q), -C(q)); }
-    a.mini.pose(A.stride(a.phase, 0.75), dt, 30);
+    a.chibi.pose(A.stride(a.phase, 0.75), dt, 30);
   }
 
   /* ---------- NPC nói chuyện với nhau ---------- */
@@ -347,7 +347,7 @@ export class People {
     const c = a.chat!, lead = c.who[0] === a, o = c.who[lead ? 1 : 0], want = Math.atan2(o.x - a.x, a.y - o.y), beat = 3.1, end = c.pair.length * 2 * beat;
     if (lead) { c.t += dt; const k = Math.floor(c.t / beat); if (k !== c.line && k < c.pair.length * 2) { c.line = k; this.say(c.who[k % 2], c.pair[k >> 1][k % 2], beat - 0.2, t); } if (c.t > end + 1.4) { for (const q of c.who) { q.chat = null; q.cool = 50 + this.roll() * 70; q.need.ban = Math.max(0, q.need.ban - 0.4); } return; } if (c.t > end && c.line < 99) { c.line = 99; this.say(a, ["再见！", "Zàijiàn!", "Chào nhé!"], 1.3, t); } }
     a.yaw = turnTo(a.yaw, want, dt * 6); const gap = Math.hypot(o.x - a.x, o.y - a.y); if (gap < 0.8) { a.x -= S(want) * dt * 0.4; a.y += C(want) * dt * 0.4; }
-    a.mini.pose(c.t > end ? A.wave(t) : A.talk(t + a.seed, (c.line % 2 === 0) === lead ? 1 : 0), dt, 8); this.show(a, null);
+    a.chibi.pose(c.t > end ? A.wave(t) : A.talk(t + a.seed, (c.line % 2 === 0) === lead ? 1 : 0), dt, 8); this.show(a, null);
   }
 
   private circleTalk(dt: number) {
@@ -365,7 +365,7 @@ export class People {
     const p: Profile = { id: "quay", kind: 2, likes: {}, plan: [], chatty: 0.7, pace: 1 };
     this.join(p, { top: "#4d6655", bottom: "#2f343c", hair: "#1e1b1c", shoes: "#5a5e66", bag: "#000" }); const a = this.agents.pop()!; this.barman = a;
     const places: [number, number, (t: number) => Pose][] = [[50.8, 0, A.write], [47.2, Math.PI, (t) => A.swing(t * 1.4)], [52.6, 0, A.idle], [49.4, 0, A.reach]]; let k = 0, wait = 4; a.x = 50.8; a.y = 20.45; a.act = "truc"; a.stage = "lam";
-    this.extras.push({ body: a, step: (dt, t) => { if (a.pose && t > a.pose.until) a.pose = null; if (a.hold) return this.facePlayer(a, dt, t); const [x, yaw, pose] = places[k], d = x - a.x; if (Math.abs(d) > 0.06) { a.x += Math.sign(d) * Math.min(Math.abs(d), dt); a.yaw = turnTo(a.yaw, Math.sign(d) * Math.PI / 2, dt * 8); a.phase += dt * 3.4; a.mini.pose(A.stride(a.phase, 0), dt, 18); return; } a.yaw = turnTo(a.yaw, yaw, dt * 7); a.mini.pose(a.pose ? a.pose.f(t) : pose(t), dt, 8); wait -= dt; if (wait < 0) { wait = 5 + this.roll() * 10; k = (k + 1 + Math.floor(this.roll() * 3)) % 4; } } });
+    this.extras.push({ body: a, step: (dt, t) => { if (a.pose && t > a.pose.until) a.pose = null; if (a.hold) return this.facePlayer(a, dt, t); const [x, yaw, pose] = places[k], d = x - a.x; if (Math.abs(d) > 0.06) { a.x += Math.sign(d) * Math.min(Math.abs(d), dt); a.yaw = turnTo(a.yaw, Math.sign(d) * Math.PI / 2, dt * 8); a.phase += dt * 3.4; a.chibi.pose(A.stride(a.phase, 0), dt, 18); return; } a.yaw = turnTo(a.yaw, yaw, dt * 7); a.chibi.pose(a.pose ? a.pose.f(t) : pose(t), dt, 8); wait -= dt; if (wait < 0) { wait = 5 + this.roll() * 10; k = (k + 1 + Math.floor(this.roll() * 3)) % 4; } } });
   }
 
   private cyclist(i: number, paint: THREE.Material) { // đạp vài vòng rồi ra khỏi khu vực một lúc
@@ -373,11 +373,11 @@ export class People {
     const seg = loop.slice(1).map((q, k) => Math.hypot(q[0] - loop[k][0], q[1] - loop[k][1])), total = seg.reduce((a, b) => a + b, 0), me = this.body([0, 3, 1, 4][i], this.outfit(), 1, 0.5);
     let at = total * this.r(), phase = 0, speed = 3 + i * 0.35, wait = 0;
     const point = (d: number) => { d = Math.max(0, Math.min(total - 0.01, d)); let k = 0; while (d > seg[k]) d -= seg[k++]; const p = loop[k], q = loop[k + 1], f = d / seg[k]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
-    const bike = new THREE.Mesh(bicycle(["#2f6f8f", "#d9a02f", "#8d3a34", "#59636a"][i]), paint); bike.castShadow = true; me.mini.root.add(bike);
+    const bike = new THREE.Mesh(bicycle(["#2f6f8f", "#d9a02f", "#8d3a34", "#59636a"][i]), paint); bike.castShadow = true; me.chibi.root.add(bike);
     this.extras.push({ body: me, step: (dt) => {
       if (wait > 0) { wait -= dt; me.hidden = true; if (wait <= 0) { at = 0; speed = 2.7 + this.roll() * 1.5; me.hidden = this.minutes > 21 * 60; if (me.hidden) wait = 30; } return; }
       const [ax, ay] = point(at + 2.2), v = Math.hypot(this.player.x - ax, this.player.y - ay) < 2 ? 0 : speed; at += v * dt; if (at > total - 3) { wait = 15 + this.roll() * 70; return; }
-      phase += v * dt * 2.3; const [x, y] = point(at), [bx, by] = point(at + 0.9); me.x = x; me.y = y; me.yaw = turnTo(me.yaw, Math.atan2(bx - x, y - by), dt * 7); me.mini.pose(A.ride(phase), dt, 30);
+      phase += v * dt * 2.3; const [x, y] = point(at), [bx, by] = point(at + 0.9); me.x = x; me.y = y; me.yaw = turnTo(me.yaw, Math.atan2(bx - x, y - by), dt * 7); me.chibi.pose(A.ride(phase), dt, 30);
     } });
   }
 
@@ -389,9 +389,9 @@ export class People {
     const beat = 1.9, d = Math.hypot(KICKS[1][0] - KICKS[0][0], KICKS[1][1] - KICKS[0][1]);
     this.ball(0.14, "#f3f1ea", (m, dt, t) => {
       const on = this.playing("dabong"), two = [0, 1].map((i) => on.find((q) => q.s.slot === i)?.a), keep = on.find((q) => q.s.slot === 2)?.a, k = t / beat, i = Math.floor(k) % 2, f = k - Math.floor(k);
-      if (keep) { this.show(keep, null); keep.y = PITCH.y + S(t * 0.8) * 0.9; keep.mini.pose({ ...A.idle(t), legL: [-0.35, 0, 0.16], legR: [-0.35, 0, -0.16], shinL: [0.6, 0, 0], shinR: [0.6, 0, 0], armL: [-0.7, 0, -0.1], armR: [-0.7, 0, 0.1], foreL: [-0.7, 0, 0], foreR: [-0.7, 0, 0], spine: [0.2, 0, 0], lift: -0.05 + 0.02 * S(t * 5) }, dt, 10); }
-      if (two[0] && two[1]) { two.forEach((a, j) => { this.show(a!, null); a!.mini.pose(i === j && f < 0.2 ? A.kick(0.8) : i !== j && f > 0.85 ? A.kick(0.2) : A.stride(t * 8, 0.1), dt, 18); }); const a = KICKS[i], b = KICKS[1 - i], q = 0.05 + 0.9 * (1 - (1 - f) ** 1.7); m.position.set(a[0] + (b[0] - a[0]) * q, 0.19 + Math.abs(S(q * 9)) * 0.12 * (1 - q), -(a[1] + (b[1] - a[1]) * q)); m.rotation.x += (d / beat / 0.14) * dt; return; }
-      const solo = two[0] ?? two[1]; if (solo) { const j = (t * 1.5) % 1, fx = solo.x + S(solo.yaw) * 0.42, fy = solo.y - C(solo.yaw) * 0.42; this.show(solo, null); solo.mini.pose(j < 0.25 ? A.kick(0.8) : A.idle(t), dt, 20); m.position.set(fx, 0.32 + 2.6 * j * (1 - j), -fy); m.rotation.x += dt * 5; return; } // một mình thì tâng bóng
+      if (keep) { this.show(keep, null); keep.y = PITCH.y + S(t * 0.8) * 0.9; keep.chibi.pose({ ...A.idle(t), legL: [-0.35, 0, 0.16], legR: [-0.35, 0, -0.16], shinL: [0.6, 0, 0], shinR: [0.6, 0, 0], armL: [-0.7, 0, -0.1], armR: [-0.7, 0, 0.1], foreL: [-0.7, 0, 0], foreR: [-0.7, 0, 0], spine: [0.2, 0, 0], lift: -0.05 + 0.02 * S(t * 5) }, dt, 10); }
+      if (two[0] && two[1]) { two.forEach((a, j) => { this.show(a!, null); a!.chibi.pose(i === j && f < 0.2 ? A.kick(0.8) : i !== j && f > 0.85 ? A.kick(0.2) : A.stride(t * 8, 0.1), dt, 18); }); const a = KICKS[i], b = KICKS[1 - i], q = 0.05 + 0.9 * (1 - (1 - f) ** 1.7); m.position.set(a[0] + (b[0] - a[0]) * q, 0.19 + Math.abs(S(q * 9)) * 0.12 * (1 - q), -(a[1] + (b[1] - a[1]) * q)); m.rotation.x += (d / beat / 0.14) * dt; return; }
+      const solo = two[0] ?? two[1]; if (solo) { const j = (t * 1.5) % 1, fx = solo.x + S(solo.yaw) * 0.42, fy = solo.y - C(solo.yaw) * 0.42; this.show(solo, null); solo.chibi.pose(j < 0.25 ? A.kick(0.8) : A.idle(t), dt, 20); m.position.set(fx, 0.32 + 2.6 * j * (1 - j), -fy); m.rotation.x += dt * 5; return; } // một mình thì tâng bóng
       m.position.y = 0.19;
     });
   }
@@ -401,9 +401,9 @@ export class People {
     this.ball(0.125, "#c06a34", (m, dt, t) => {
       const on = this.playing("bongro").sort((p, q) => p.s.slot! - q.s.slot!), k = t / cycle, i = Math.floor(k), f = (k - i) * cycle, good = i % 4 !== 2; if (!on.length) { m.position.y = 0.17; return; }
       const next = on[i % on.length].a, spot = COURTS[i % 3], a = next; who = a;
-      on.forEach(({ a: q, s }, j) => { this.show(q, null); if (q === a) return; const px = hx - 7 + (j % 2) * 0.6, py = hy + (s.slot! - 1) * 3.6, dx = px - q.x, dy = py - q.y, e = Math.hypot(dx, dy); if (e > 0.25) { q.x += (dx / e) * dt * 2.2; q.y += (dy / e) * dt * 2.2; q.yaw = turnTo(q.yaw, Math.atan2(dx, -dy), dt * 8); q.mini.pose(A.stride(t * 8, 0.3), dt, 14); } else { q.yaw = turnTo(q.yaw, Math.atan2(a.x - q.x, q.y - a.y), dt * 6); q.mini.pose(f > 3.9 && good && f < 4.8 ? A.cheer(t) : A.talk(t + q.seed, S(t * 0.6 + j) > 0.4 ? 1 : 0), dt, 10); } });
+      on.forEach(({ a: q, s }, j) => { this.show(q, null); if (q === a) return; const px = hx - 7 + (j % 2) * 0.6, py = hy + (s.slot! - 1) * 3.6, dx = px - q.x, dy = py - q.y, e = Math.hypot(dx, dy); if (e > 0.25) { q.x += (dx / e) * dt * 2.2; q.y += (dy / e) * dt * 2.2; q.yaw = turnTo(q.yaw, Math.atan2(dx, -dy), dt * 8); q.chibi.pose(A.stride(t * 8, 0.3), dt, 14); } else { q.yaw = turnTo(q.yaw, Math.atan2(a.x - q.x, q.y - a.y), dt * 6); q.chibi.pose(f > 3.9 && good && f < 4.8 ? A.cheer(t) : A.talk(t + q.seed, S(t * 0.6 + j) > 0.4 ? 1 : 0), dt, 10); } });
       const dx = spot[0] - a.x, dy = spot[1] - a.y, e = Math.hypot(dx, dy), q = Math.min(1, dt * 3.2); a.x += dx * q; a.y += dy * q; a.yaw = turnTo(a.yaw, Math.atan2(hx - a.x, a.y - hy), dt * 8); const up = f > 2.65 && f < 3.15 ? S(((f - 2.65) / 0.5) * Math.PI) * 0.3 : 0; a.h = up;
-      a.mini.pose(e > 0.5 ? A.stride(t * 11, 0.6) : f < 2.2 ? { ...A.idle(t), armR: [-0.55 + 0.28 * S(t * 9), 0, 0.3], foreR: [-0.85, 0, 0], spine: [0.15, 0, 0], shinL: [0.3, 0, 0], legL: [-0.2, 0, 0] } : f < 3.4 ? A.shoot((f - 2.2) / 1.1) : A.idle(t), dt, 14);
+      a.chibi.pose(e > 0.5 ? A.stride(t * 11, 0.6) : f < 2.2 ? { ...A.idle(t), armR: [-0.55 + 0.28 * S(t * 9), 0, 0.3], foreR: [-0.85, 0, 0], spine: [0.15, 0, 0], shinL: [0.3, 0, 0], legL: [-0.2, 0, 0] } : f < 3.4 ? A.shoot((f - 2.2) / 1.1) : A.idle(t), dt, 14);
       const fx = a.x + S(a.yaw) * 0.32, fy = a.y - C(a.yaw) * 0.32;
       if (f < 2.2) m.position.set(fx + C(a.yaw) * -0.2, 0.17 + Math.abs(S(t * 4.5)) * 0.5, -(fy - S(a.yaw) * 0.2)); else if (f < 2.85) m.position.set(fx, 0.75 + (f - 2.2) * 1.4 + up, -fy);
       else if (f < 3.85) { const z = f - 2.85, ex = hx + (good ? 0 : -0.35), ey = hy + (good ? 0 : 0.25); m.position.set(fx + (ex - fx) * z, 1.66 + (3.1 - 1.66) * z + 5 * z * (1 - z), -(fy + (ey - fy) * z)); }
@@ -415,7 +415,7 @@ export class People {
   private pingpong() {
     const x = -73.6, y = 66, beat = 0.72;
     this.ball(0.028, "#fff3d6", (m, dt, t) => {
-      const on = this.playing("bongban"); m.visible = on.length > 0; for (const { a, s } of on) { const e = s.slot ? 1 : -1; this.show(a, null); if (on.length > 1) { a.y = y + S(t * 1.7 + e) * 0.25; a.mini.pose(A.swing((t / beat) * Math.PI + (e < 0 ? 0 : Math.PI)), dt, 16); } else { const j = (t * 1.4) % 1; a.mini.pose({ ...A.idle(t), armR: [-0.7, 0, 0.2], foreR: [-0.95 + 0.15 * S(t * 8.8), 0, 0] }, dt, 14); m.position.set(a.x + S(a.yaw) * 0.42, 0.95 + 1.6 * j * (1 - j), -(a.y - C(a.yaw) * 0.42)); } }
+      const on = this.playing("bongban"); m.visible = on.length > 0; for (const { a, s } of on) { const e = s.slot ? 1 : -1; this.show(a, null); if (on.length > 1) { a.y = y + S(t * 1.7 + e) * 0.25; a.chibi.pose(A.swing((t / beat) * Math.PI + (e < 0 ? 0 : Math.PI)), dt, 16); } else { const j = (t * 1.4) % 1; a.chibi.pose({ ...A.idle(t), armR: [-0.7, 0, 0.2], foreR: [-0.95 + 0.15 * S(t * 8.8), 0, 0] }, dt, 14); m.position.set(a.x + S(a.yaw) * 0.42, 0.95 + 1.6 * j * (1 - j), -(a.y - C(a.yaw) * 0.42)); } }
       if (on.length < 2) return; const k = t / beat, i = Math.floor(k), f = k - i, s = i % 2 ? 1 : -1, h = f < 0.7 ? 0.82 + 0.34 * (1 - (f / 0.7) ** 2) : 0.82 + 0.2 * S(((f - 0.7) / 0.3) * 1.57); m.position.set(x - s * 1.5 + s * 3 * f, h, -(y + 0.2 * S(i * 2.4 + f)));
     });
   }
@@ -430,15 +430,15 @@ export class People {
     this.agents.forEach((a, i) => {
       const d = Math.min(Math.hypot(a.x - focus.x, a.y + focus.z), Math.hypot(a.x - px, a.y - py)), light = !!a.hidden || d > far, every = light ? 24 : d < 22 ? 1 : d < 45 ? 2 : 4;
       a.acc += dt; if ((this.frame + i) % every === 0 || a.hold) { this.step(a, light ? a.acc : Math.min(0.12, a.acc), t, light); a.acc = 0; }
-      const root = a.mini.root; root.visible = !a.hidden && !light; if (!root.visible) return;
-      root.position.set(a.x, a.h, -a.y); root.rotation.y = a.yaw; if ((this.frame + i) % 20 === 0) a.mini.shadow(d < 30);
+      const root = a.chibi.root; root.visible = !a.hidden && !light; if (!root.visible) return;
+      root.position.set(a.x, a.h, -a.y); root.rotation.y = a.yaw; if ((this.frame + i) % 20 === 0) a.chibi.shadow(d < 30);
       // chào người chơi khi đi ngang: người quen luôn chào, người lạ thỉnh thoảng
       if (!light && d < 4.2 && t > a.hello && !a.hold && !a.chat && !a.pose) { const known = this.known.has(a.p.id); a.hello = t + 70 + a.seed; if ((known || this.roll() < a.p.chatty * 0.3) && !SPORT.has(a.act)) { a.pose = { f: A.wave, until: t + 1.5 }; this.say(a, this.minutes < 9 * 60 ? this.some(GREET) : GREET[known ? 0 : 2], 2); if (a.spot?.h === undefined && a.stage === "lam") a.yaw = Math.atan2(px - a.x, a.y - py); } }
     });
-    this.extras.forEach(({ body: b, step }, i) => { const d = Math.hypot(b.x - focus.x, b.y + focus.z), on = d < far, every = on ? (d < 45 ? 1 : 3) : 1; if (on || (this.frame + i) % 8 === 0) if ((this.frame + i) % every === 0) step(Math.min(0.2, dt * (on ? every : 8)), t); b.mini.root.visible = !b.hidden && on; b.mini.root.position.set(b.x, b.h, -b.y); b.mini.root.rotation.y = b.yaw; if ((this.frame + i) % 20 === 0) b.mini.shadow(d < 30); });
+    this.extras.forEach(({ body: b, step }, i) => { const d = Math.hypot(b.x - focus.x, b.y + focus.z), on = d < far, every = on ? (d < 45 ? 1 : 3) : 1; if (on || (this.frame + i) % 8 === 0) if ((this.frame + i) % every === 0) step(Math.min(0.2, dt * (on ? every : 8)), t); b.chibi.root.visible = !b.hidden && on; b.chibi.root.position.set(b.x, b.h, -b.y); b.chibi.root.rotation.y = b.yaw; if ((this.frame + i) % 20 === 0) b.chibi.shadow(d < 30); });
   }
   known = new Set<string>();
 
-  dispose() { for (const p of this.all) for (const m of p.mini.materials) m.dispose(); }
+  dispose() { for (const p of this.all) p.chibi.dispose(); }
 }
 export { SMALL };

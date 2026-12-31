@@ -134,3 +134,5 @@ body.in-game { overflow: hidden; overscroll-behavior: none; position: fixed; ins
 .g-mark.who .g-tip { bottom: 46px; padding: 4px 10px; font-size: 13px; }
 .g-mark.who.near .g-pin { width: 38px; height: 38px; left: -19px; top: -46px; background: #2f6f9c; border-color: #fff; color: #fff; } .g-mark.who.near .g-pin::before { font-size: 18px; } .g-mark.who.near .g-tip { bottom: 56px; background: #2f6288; }
 .g-mark.who.out .g-pin { top: -34px; } .g-mark.who.out .g-tip { bottom: auto; top: 12px; }
+
+.g-key b, .g-act b { white-space: nowrap; }

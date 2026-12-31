@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Game, Quality, TalkView, View } from "../../lib/game/engine";
+import { lookOf } from "../../lib/character";
+import { useCharacter } from "../../lib/use-character";
 import { LEARN } from "../../lib/game/campus";
 import "./campus-game.css";
 
@@ -80,6 +82,9 @@ export default function CampusGame() {
   const frame = useRef<HTMLDivElement>(null);
 
   // Laptop màn hình cảm ứng có cả hai: người chơi dùng gì thì hiện nút cho cái đó
+  // cùng dữ liệu nhân vật với trang chủ và Account
+  const { character } = useCharacter(), worn = useRef(character); worn.current = character;
+  useEffect(() => { game.current?.dress(lookOf(character)); }, [character]);
   useEffect(() => {
     setTouch(matchMedia("(pointer: coarse)").matches); setCanFull(!!document.fullscreenEnabled);
     const point = (e: PointerEvent) => setTouch(e.pointerType !== "mouse");
@@ -106,9 +111,9 @@ export default function CampusGame() {
       try {
         const { createGame } = await import("../../lib/game/engine");
         if (gone) return;
-        mine = await createGame(box, labels.current!, (v) => !gone && setView(v), startLevel(), (p) => !gone && setPercent(p));
+        mine = await createGame(box, labels.current!, (v) => !gone && setView(v), startLevel(), lookOf(worn.current), (p) => !gone && setPercent(p));
         if (gone) return mine.dispose();
-        game.current = mine; if (location.hash === "#thu") (window as unknown as { game: Game }).game = mine;
+        mine.dress(lookOf(worn.current)); game.current = mine; if (location.hash === "#thu") (window as unknown as { game: Game }).game = mine;
       } catch (e) { console.error(e); if (!gone) setError("Máy này chưa mở được cảnh 3D. Hãy thử tải lại trang hoặc cập nhật trình duyệt. Trên máy tính, hãy bật tăng tốc phần cứng trong cài đặt trình duyệt."); }
     })();
     return () => { gone = true; box.removeEventListener("game-lost", lost); document.body.classList.remove("in-game"); game.current = null; mine?.dispose(); };
@@ -166,6 +171,8 @@ export default function CampusGame() {
           <p className="g-note">Đang chạy {view.fps} khung hình/giây. Máy chậm sẽ tự giảm độ nét.</p>
           {canFull && <button className="g-full" onClick={full}><Icon d={icons.full} />Toàn màn hình</button>}
           {!touch && <><h2>Phím bấm</h2><dl className="g-map">{shortcuts.map(([k, what]) => <div key={k}><dt>{k}</dt><dd>{what}</dd></div>)}</dl></>}
+          <h2>Nhân vật</h2>
+          <p className="g-note">Đổi tóc và trang phục ở <Link href="/tai-khoan">Account</Link>. Model gốc: <a href="https://sketchfab.com/3d-models/chibi-base-meshblender-26dc2e543fbd486cad313637eac07159" target="_blank" rel="noreferrer">Chibi Base Mesh</a> của Eswaran, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, đã chỉnh sửa.</p>
           <h2>Tiến trình</h2>
           <p className="g-note">Game tự lưu vị trí, ngày giờ và quan hệ trên máy này. Lần sau mở lại, bạn chơi tiếp từ chỗ cũ.</p>
           <button className="g-full" onClick={() => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 4000); return; } game.current?.reset(); location.reload(); }}>{sure ? "Bấm lần nữa để xóa và chơi lại" : "Chơi lại từ đầu"}</button>
