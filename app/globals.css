@@ -219,3 +219,14 @@ summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor
 .meta { display: flex; gap: 10px; margin-top: auto !important; padding-top: 4px; font-size: 12px; color: #6B6258; }
 .speak { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #FFE4EC; color: #3D1F2B; cursor: pointer; }
 .speak svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Notebook: chọn giọng và trang nghe thử */
+.tts-bar { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.tts-bar > div { display: flex; gap: 6px; }
+.pill { min-height: 44px; padding: 0 16px; border: 1px solid #F8CBD9; border-radius: 99px; background: #fff; color: #3D1F2B; font: inherit; font-size: 15px; cursor: pointer; }
+.pill[aria-pressed="true"] { background: #FFE4EC; border-color: #D9799B; font-weight: 600; }
+.test-list { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.test-row { display: flex; flex-direction: column; gap: 8px; }
+.test-row .hanzi { margin: 0; font-size: 26px; }
+.test-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.test-voice > span:first-child { min-width: 48px; }

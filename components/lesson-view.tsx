@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Zh from "./zh";
 import { getSupabase, viError } from "../lib/supabase";
+import { audioPath, playAudio, speeds, type Speed, type Voice } from "../lib/tts";
+import { isPreview } from "../lib/preview";
 import type { Lesson, Word } from "../lib/notebook";
 
 type Tab = "text" | "vocab";
@@ -102,40 +104,79 @@ export default function LessonView({ id, teacher }: { id: string; teacher: boole
   );
 }
 
-// Giọng đọc có sẵn của máy, không phải file nghe của sách
-function speak(text: string) {
-  const voice = new SpeechSynthesisUtterance(text);
-  voice.lang = "zh-CN";
-  voice.rate = 0.8;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(voice);
-}
+const lessonVoices: { id: Voice; label: string }[] = [
+  { id: "nu1", label: "Giọng nữ" },
+  { id: "nam1", label: "Giọng nam" },
+];
 
 function Vocabulary({ words, properNames }: { words: Word[]; properNames: Word[] }) {
+  const [voice, setVoice] = useState<Voice>("nu1");
+  const [speed, setSpeed] = useState<Speed>("thuong");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("tts-voice") === "nam1") setVoice("nam1");
+      if (localStorage.getItem("tts-speed") === "cham") setSpeed("cham");
+    } catch {}
+  }, []);
+
+  function remember(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
+  }
+
+  async function play(text: string) {
+    setMessage("");
+    const ok = await playAudio(audioPath(text, voice, speed));
+    if (!ok) setMessage(`Chưa phát được âm thanh cho “${text}”.`);
+  }
+
   if (!words.length && !properNames.length) return <p>Chưa có từ vựng.</p>;
   return (
     <>
-      <p className="muted note">Nút loa dùng giọng đọc của máy, không phải audio của sách.</p>
+      <div className="tts-bar">
+        <div role="group" aria-label="Giọng đọc">
+          {lessonVoices.map((v) => (
+            <button key={v.id} type="button" className="pill" aria-pressed={voice === v.id} onClick={() => { setVoice(v.id); remember("tts-voice", v.id); }}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label="Tốc độ đọc">
+          {speeds.map((x) => (
+            <button key={x.id} type="button" className="pill" aria-pressed={speed === x.id} onClick={() => { setSpeed(x.id); remember("tts-speed", x.id); }}>
+              {x.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="muted note">
+        Giọng máy (AI) tạo sẵn, đang thử nghiệm. Không phải người bản xứ, không phải audio của sách.
+        {isPreview && <> <a href="/notebook/nghe-thu">Trang nghe thử</a></>}
+      </p>
+      {message && <p className="error" role="alert">{message}</p>}
       <h2 className="group">Từ mới ({words.length})</h2>
-      <WordGrid words={words} />
+      <WordGrid words={words} play={play} />
       {properNames.length > 0 && (
         <>
           <h2 className="group">Tên riêng ({properNames.length})</h2>
-          <WordGrid words={properNames} />
+          <WordGrid words={properNames} play={play} />
         </>
       )}
     </>
   );
 }
 
-function WordGrid({ words }: { words: Word[] }) {
+function WordGrid({ words, play }: { words: Word[]; play: (text: string) => void }) {
   return (
     <ul className="words">
       {words.map((w) => (
         <li key={w.id} className="word">
           <div className="word-top">
             <span className="hanzi" lang="zh-CN">{w.hanzi}</span>
-            <button type="button" className="speak" onClick={() => speak(w.hanzi)} aria-label={`Nghe ${w.hanzi} (giọng máy)`}>
+            <button type="button" className="speak" onClick={() => play(w.hanzi)} aria-label={`Nghe ${w.hanzi} (giọng máy)`}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 010 6M19 6a8 8 0 010 12" />
               </svg>
