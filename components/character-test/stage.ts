@@ -59,7 +59,7 @@ export async function createStage(host: HTMLElement, shape: Shape, onTime: (t: n
   function zoom(k: number) { goal = { target: orbit.target.clone(), at: camera.position.clone().sub(orbit.target).multiplyScalar(k).clampLength(orbit.minDistance, orbit.maxDistance).add(orbit.target) }; }
   function wear(o: Outfit, h: Hair, skin: string, hair: string) {
     const long = /hoodie|cardigan/.test(o.top), on = new Set(["skin_head", "skin_hand", `face_${o.gender}`, o.top, o.bottom, o.shoes, h.back, h.bangs]);
-    if (!long) on.add("skin_arm"); if (/tank/.test(o.top)) on.add("skin_torso"); if (!/trousers/.test(o.bottom)) on.add("skin_calf"); // váy là khối kín nên không cần da đùi bên trong
+    if (!long) on.add("skin_arm"); if (/tank/.test(o.top)) on.add("skin_torso"); if (!/trousers/.test(o.bottom)) on.add(/pleated/.test(o.bottom) && parts.has("skin_calf_skirt") ? "skin_calf_skirt" : "skin_calf"); // váy là khối kín nên không cần da đùi bên trong
     parts.forEach((p, n) => { p.visible = on.has(n); }); for (const [n, c] of [["skin", skin], ["hair", hair], ["top", o.topColor], ["bottom", o.bottomColor], ["shoes", o.shoesColor]]) paint.get(n)?.color.set(c);
   }
   const wires = (on: boolean) => paint.forEach((m) => { m.wireframe = on; });

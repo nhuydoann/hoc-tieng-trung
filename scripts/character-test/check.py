@@ -5,7 +5,7 @@ from mathutils.bvhtree import BVHTree
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]); info = json.load(open(sys.argv[2])); sc = bpy.context.scene; ob = bpy.data.objects
 rig = ob["SuperChibi_Rig"]; faces = [ob["face_f"], ob["face_m"]]
 SETS = {"phông+jeans": ("f_top_tshirt", "f_bottom_denim", "f_shoes_sneaker", "f_back_medium"), "cardigan+váy": ("f_top_cardigan", "f_bottom_pleated", "f_shoes_loafer", "f_back_long"), "hoodie+váy": ("top_hoodie", "f_bottom_pleated", "f_shoes_sneaker", "f_back_ponytail"), "balỗ+short": ("m_top_tank", "m_bottom_shorts", "f_shoes_sneaker", "m_back_short"), "hoodie+dài": ("top_hoodie", "m_bottom_trousers", "m_shoes_campus", "m_back_wavy"), "cardigan+dài": ("m_top_cardigan", "m_bottom_trousers", "m_shoes_campus", "m_back_short")}
-used = sorted({n for s in SETS.values() for n in s} | {"skin_thigh", "skin_calf", "skin_hand", "skin_arm", "skin_torso", "skin_head"})
+used = sorted({n for s in SETS.values() for n in s} | {"skin_thigh", "skin_calf", "skin_calf_skirt", "skin_hand", "skin_arm", "skin_torso", "skin_head"})
 for o in sc.objects:
     if o.type == "MESH": o.hide_viewport = o.name not in used
 tri = {}
@@ -41,11 +41,11 @@ rt = {n: tree(rest, n) for n in used if "top" in n or "bottom" in n}
 def covered(inner, outer): return np.where(sign(rt[outer], rest[inner]) < -0.004)[0]  # điểm vốn được che kín lúc nghỉ
 pairs = {}
 for s, (top, bottom, shoes, hair) in SETS.items():
-    l = [("quần/váy lòi khỏi áo", bottom, top, 1)] + ([("chân lòi khỏi váy", "skin_calf", bottom, 1)] if "pleated" in bottom else [])
+    l = [("quần/váy lòi khỏi áo", bottom, top, 1)] + ([("chân lòi khỏi váy", "skin_calf_skirt", bottom, 1)] if "pleated" in bottom else [])
     l += [("tóc chìm vào áo", hair, top, -1), ("tay chìm vào áo", "skin_hand", top, -1), ("tay chìm vào quần/váy", "skin_hand", bottom, -1)]
     if "tshirt" in top: l.append(("cánh tay lòi khỏi áo", "skin_arm", top, 1))
     for what, a, b, way in l:
-        if (a, b) not in pairs: pairs[(a, b)] = (what, way, (lambda k: k if a == "skin_calf" else k)(covered(a, b)) if way > 0 else np.where(sign(rt[b], rest[a]) > 0.002)[0])
+        if (a, b) not in pairs: pairs[(a, b)] = (what, way, covered(a, b) if way > 0 else np.where(sign(rt[b], rest[a]) > 0.002)[0])
 print("lúc nghỉ đã che / đủ điểm:", {f"{a}>{b}": len(p[2]) for (a, b), p in pairs.items()}, flush=True)
 def edges(n): t = tris(n); return np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0)
 E = {n: edges(n) for n in ("skin_arm", "skin_calf", "top_hoodie", "m_bottom_trousers", "f_top_tshirt")}; length = lambda P, n: np.linalg.norm(P[n][E[n][:, 0]] - P[n][E[n][:, 1]], axis=1); L0 = {n: length(rest, n) for n in E}

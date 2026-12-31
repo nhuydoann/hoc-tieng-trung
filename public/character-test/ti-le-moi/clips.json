@@ -7,13 +7,13 @@
  "Walking": {
   "seconds": 1.0333,
   "loop": true,
-  "speed": 0.6783,
+  "speed": 0.6691,
   "stance": 0.62
  },
  "Running": {
-  "seconds": 0.6333,
+  "seconds": 0.6167,
   "loop": true,
-  "speed": 1.952,
+  "speed": 1.9775,
   "stance": 0.38
  },
  "Jump": {

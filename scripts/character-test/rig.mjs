@@ -27,7 +27,7 @@ const original = [
   ...side("leg", "hips", [0.14, 0.58, 0.05]), ...side("shin", "leg*", [0.175, 0.32, 0.045]), ...side("foot", "shin*", [0.2, 0.09, 0.03]), ...side("toe", "foot*", [0.21, 0.03, 0.14]),
   ["hair1", "head", [0, 1.74, -0.34]], ["hair2", "hair1", [0, 1.42, -0.36]], ["hair3", "hair2", [0, 1.1, -0.34]],
   ["tail1", "head", [0, 2.1, -0.6]], ["tail2", "tail1", [0, 1.9, -0.84]], ["tail3", "tail2", [0, 1.6, -0.85]], ...side("lock", "head", [0.5, 1.84, 0.21]),
-  ...ring("skirt", 8, 0.66, 0.2, 0.15), ...ring("hem", 4, 0.8, 0.2, 0.15),
+  ...ring("skirt", 8, 0.66, 0.2, 0.15), ...ring("hem", 8, 0.8, 0.2, 0.15),
 ];
 const shape = process.argv.includes("--ti-le-moi") ? proportion(original) : null, bones = shape ? shape.bones : original;
 const id = Object.fromEntries(bones.map(([n], i) => [n, i]));
@@ -48,7 +48,7 @@ function weights(x, y, z, part, name) {
   w.head = head; w.neck = neck; w["arm" + s] = arm * (1 - fore); w["fore" + s] = arm * fore * (1 - hand); w["hand" + s] = arm * fore * hand;
   let rest = 1 - head - neck - arm;
   if (part === "skirt") { const f = st(0.665, 0.52, y); around(w, "skirt", 8, x, z, rest * f); w.hips = rest * (1 - f); return w; }
-  if (part === "top") { const f = st(0.8, 0.58, y); around(w, "hem", 4, x, z, rest * f); rest *= 1 - f; }
+  if (part === "top") { const f = st(0.8, 0.58, y); around(w, "hem", 8, x, z, rest * f); rest *= 1 - f; }
   const leg = part === "top" ? 0 : st(0.68, 0.5, y), knee = st(0.42, 0.22, y), foot = st(0.15, 0.08, y), toe = st(0.1, 0.17, z), up = st(0.62, 0.84, y), high = st(0.82, 1.02, y);
   const mid = rest * (1 - leg); w.hips = mid * (1 - up); w.spine = mid * up * (1 - high); w.chest = mid * up * high;
   w["leg" + s] = rest * leg * (1 - knee); w["shin" + s] = rest * leg * knee * (1 - foot); w["foot" + s] = rest * leg * knee * foot * (1 - toe); w["toe" + s] = rest * leg * knee * foot * toe;
@@ -113,9 +113,15 @@ function put(name, list, shaped) {
   top.addChild(doc.createNode(name).setMesh(mesh).setSkin(rig));
 }
 // cạp quần và cạp váy nằm khuất dưới áo: thu vào trong một chút để không lòi ra khi gập hông
-for (const [name, list] of Object.entries(pieces)) if (list[0].slot === "bottom") for (const m of list) { m.positions = Array.from(m.positions); for (let i = 0; i < m.positions.length; i += 3) { const k = 0.032 * st(0.54, 0.62, m.spread[i + 1]); for (let c = 0; c < 3; c++) m.positions[i + c] -= m.normals[i + c] * k; } }
+for (const [name, list] of Object.entries(pieces)) if (list[0].slot === "bottom") for (const m of list) { m.positions = Array.from(m.positions); for (let i = 0; i < m.positions.length; i += 3) { const k = shape && m.part === "legs" ? 0.045 * st(0.5, 0.58, m.spread[i + 1]) : 0.032 * st(0.54, 0.62, m.spread[i + 1]); for (let c = 0; c < 3; c++) m.positions[i + c] -= m.normals[i + c] * k; } }
+// áo trong nằm khuất sau thân cardigan: thu vào để không lộ vệt trắng xuyên qua cardigan
+for (const n of ["f_top_cardigan", "m_top_cardigan"]) { const m = pieces[n][1], p = Array.from(m.positions), s = m.spread ?? m.positions; for (let i = 0; i < p.length; i += 3) { const v = Math.abs(s[i]) - 0.012 - Math.max(0, s[i + 1] - 0.72) * 0.26, k = 0.024 * (s[i + 2] > 0.02 ? st(0.02, 0.06, v) : 1) * st(1.14, 1.06, s[i + 1]); for (let c = 0; c < 3; c++) p[i + c] -= m.normals[i + c] * k; } m.positions = p; }
+// tóc ngang vai ở tỉ lệ mới: thu ngắn phần dưới để chạm vai chứ không chìm vào vai
+if (shape) for (const m of pieces.f_back_medium) { m.positions = Array.from(m.positions); for (let i = 1; i < m.positions.length; i += 3) { const y = m.positions[i]; if (y < 1.34) m.positions[i] = 1.34 - (1.34 - y) * 0.45; } }
 // mép trên của bắp chân nằm khuất trong quần, váy: thu vào để không đâm qua váy lúc nhấc chân
 for (const m of pieces.skin_calf) { const p = Array.from(m.positions); for (let i = 0; i < p.length; i += 3) { const k = 0.07 * st(0.4, 0.425, m.spread[i + 1]); for (let c = 0; c < 3; c++) p[i + c] -= m.normals[i + c] * k; } m.positions = p; }
+// bắp chân dùng riêng khi mặc váy: bỏ phần trên gối vì váy đã che, để gối không đâm qua váy lúc chạy
+pieces.skin_calf_skirt = pieces.skin_calf.map((m) => { const p = Array.from(m.positions), y = (v) => m.spread[v * 3 + 1]; for (let i = 0; i < p.length; i += 3) { const k = 0.05 * st(0.36, 0.395, m.spread[i + 1]); for (let c = 0; c < 3; c++) p[i + c] -= m.normals[i + c] * k; } const idx = []; for (let i = 0; i < m.indices.length; i += 3) { const t = [0, 1, 2].map((k) => m.indices[i + k]); if (Math.max(...t.map(y)) < 0.405) idx.push(...t); } return { ...m, positions: p, indices: idx }; });
 for (const [name, list] of Object.entries(pieces)) if (!/^(face|eyes|closed)_/.test(name)) put(name, list.map((m) => ({ ...m, mat: m.slot })), false);
 put("face_f", faceParts(false), true); put("face_m", faceParts(true), true);
 writeFileSync(process.argv[3], await new NodeIO().writeBinary(doc)); console.log(bones.length, "xương", Object.keys(pieces).length, "mảnh");

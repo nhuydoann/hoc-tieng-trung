@@ -27,10 +27,10 @@ SPRING = {  # xương: (hướng tới đầu mút, độ cứng, độ hãm)
     "tail1": (v3(0, -0.2, -0.24), 150, 9), "tail2": (v3(0, -0.3, -0.01), 95, 7), "tail3": (v3(0, -0.28, 0.05), 75, 6),
     **{f"lock{s}": (v3(0, -0.42, -0.06), 110, 8) for s in "LR"},
     **{f"skirt{k}": (v3(0.17 * sin(k * pi / 4), -0.3, 0.15 * cos(k * pi / 4)), 190, 11) for k in range(8)},
-    **{f"hem{k}": (v3(0.05 * sin(k * pi / 2), -0.25, 0.05 * cos(k * pi / 2)), 330, 15) for k in range(4)},
+    **{f"hem{k}": (v3(0.05 * sin(k * pi / 4), -0.25, 0.05 * cos(k * pi / 4)), 330, 15) for k in range(8)},
 }
 
-LIMIT = {"hair": 0.4, "tail": 0.8, "lock": 0.38, "skirt": 0.7, "hem": 0.3}  # góc lệch tối đa
+LIMIT = {"hair": 0.4, "tail": 0.8, "lock": 0.38, "skirt": 0.75, "hem": 0.33}  # góc lệch tối đa
 
 class Rig:
     def __init__(self, names, parents, rest):
@@ -61,7 +61,7 @@ class Rig:
 
     def ankle(self, s, f):
         k = 1 if s == "L" else -1; A = self.rest["foot" + s]; pitch = f.get("pitch", 0); pivot = v3(A[0], 0, 0.15 if pitch > 0 else -0.07); wide = f.get("x", 0.2)
-        if self.tall: pivot[2] = 0.168 if pitch > 0 else -0.085; wide = A[0] * k * (wide / 0.2) ** 0.4
+        if self.tall: pivot[2] = 0.184 if pitch > 0 else -0.098; wide = A[0] * k * (wide / 0.2) ** 0.4
         R = ry(f.get("yaw", 0)) @ rx(pitch)
         return pivot + R @ (A - pivot) + v3(k * wide - A[0], f.get("lift", 0) * self.g, f.get("z", 0) * self.g), R
 
@@ -81,19 +81,19 @@ class Rig:
                 if n.startswith(("skirt", "hem")): x = self.clear(out, n, at, x, L)
                 if n.startswith("hair"):  # tóc sau không chui vào gáy
                     q = Rp.T @ (x - at); q[2] = min(q[2], way[2] + 0.02); x = at + Rp @ (unit(q) * L); cR, cP = out["chest"]; q = cR.T @ (x - cP) + self.rest["chest"]
-                    top, back = (1.6, -0.26) if self.tall else (1.22, -0.35)
+                    top, back = (1.62, -0.3) if self.tall else (1.22, -0.35)
                     if q[1] < top and q[2] > back: q[2] = back; x = at + unit(cR @ (q - self.rest["chest"]) + cP - at) * L
                 state[n] = (x, v, goal, at); out[n] = (turn(Rp @ way, x - at) @ Rp, at)
             result.append(out)
         return result[-len(frames):]
 
     def clear(self, out, n, at, x, L):  # đẩy váy và gấu áo ra khỏi đùi
-        fat = (1.4 if n.startswith("skirt") else 1.15) if self.tall else 1; push = unit(out["hips"][0] @ (SPRING[n][0] * v3(1, 0, 1))); wide = (0.15, 0.175, 0.19) if n.startswith("skirt") else (0.16, 0.19, 0.2)
+        fat = (1.48 if n.startswith("skirt") else 1.24) if self.tall else 1; push = unit(out["hips"][0] @ (SPRING[n][0] * v3(1, 0, 1))); wide = (0.15, 0.175, 0.19) if n.startswith("skirt") else (0.16, 0.19, 0.2)
         for _ in range(14):
             deep = 0
             for s in "LR":
                 a, b = out["leg" + s][1], out["shin" + s][1]; ab = b - a
-                for f, rad in zip((0.35, 0.7, 1.0), wide): q = at + (x - at) * f; t = min(1.05, max(0, (q - a) @ ab / (ab @ ab))); deep = max(deep, rad * fat - np.linalg.norm(q - a - ab * t))
+                for f, rad in zip((0.35, 0.7, 1.0), wide): q = at + (x - at) * f; t = min(1.2, max(0, (q - a) @ ab / (ab @ ab))); deep = max(deep, rad * fat - np.linalg.norm(q - a - ab * t))
             if deep <= 0.001: break
             x = at + unit(x + push * deep * 0.8 - at) * L
         return x
