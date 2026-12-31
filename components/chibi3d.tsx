@@ -70,8 +70,8 @@ export default function Chibi3D({ c, action = "idle", label }: { c: Character; a
         bed.visible = pillow.visible = now === "sleep";
         const breathe = Math.sin(t * (now === "sleep" ? 1.6 : 2.2));
         if (now === "sleep") {
-          body.rotation.set(0, 0, Math.PI / 2);
-          body.position.set(1.2, 1.0 + 0.012 * breathe, 0);
+          body.rotation.set(0, 0, Math.PI / 2 - 0.2); // chân hạ xuống sát đệm
+          body.position.set(1.2, 0.64 + 0.012 * breathe, 0);
         } else {
           body.rotation.set(0, now === "sit" ? -0.6 : 0, pose.sway);
           body.position.set(0, pose.lift + (now === "idle" ? 0.008 * breathe : 0), 0);
