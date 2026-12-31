@@ -1,0 +1,31 @@
+{
+ "Idle": {
+  "seconds": 5.0,
+  "loop": true,
+  "speed": 0
+ },
+ "Walking": {
+  "seconds": 0.8,
+  "loop": true,
+  "speed": 0.5242,
+  "stance": 0.62
+ },
+ "Running": {
+  "seconds": 0.5,
+  "loop": true,
+  "speed": 1.5737,
+  "stance": 0.38
+ },
+ "Jump": {
+  "seconds": 1.7833,
+  "loop": false,
+  "speed": 0,
+  "off": 0.5,
+  "land": 0.94
+ },
+ "Talking": {
+  "seconds": 4.5,
+  "loop": true,
+  "speed": 0
+ }
+}

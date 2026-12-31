@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { serialize } from "node:v8";
 import { MeshoptSimplifier as S } from "meshoptimizer";
 import { Document, NodeIO } from "@gltf-transform/core";
 
@@ -189,6 +190,9 @@ sew("bag", bag, [-0.32, 0.6, -0.34], [0.32, 1.3, 0.3], 0.014, "bag", 1100, "bag"
 const strand = (x, y, z) => 1 - 0.1 * (0.5 + 0.5 * Math.sin(Math.atan2(x, z + 0.05) * 34 + Math.sin(y * 5) * 1.5)) * st(2.42, 2.1, y);
 for (const [n, o] of Object.entries(backs)) sew(n, backHair(o), [-0.72, 0.62, -1.12], [0.72, 2.6, 0.62], 0.022, "head", n.includes("wavy") ? 3000 : 2600, "hair", { dark: "#7d7278", tint: strand });
 for (const [n, f] of Object.entries(bangs)) sew(n, f, [-0.72, 1.2, -0.1], [0.72, 2.6, 0.72], 0.018, "head", 1700, "hair", { dark: "#7d7278", tint: strand });
+
+// Bản thử bộ xương mới (scripts/character-test) chỉ cần các mảnh: node scripts/build-character.mjs --manh <file>
+if (process.argv[2] === "--manh") { writeFileSync(process.argv[3], serialize(pieces)); process.exit(0); }
 
 /* ---------- Ghi file ---------- */
 const scale = 1.56 / 2.4, lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
