@@ -174,12 +174,13 @@ function surface(f: Field, min: Vec3, max: Vec3, h: number): Surface {
 }
 
 /* ---------- Số đo ---------- */
-// Super ≈ 2,05 đầu: đầu rất to, thân đầy, chân ngắn. Mini ≈ 2,6 đầu: đầu nhỏ hơn, chân dài hơn.
+// Theo bảng tỷ lệ tham khảo: Super đúng 2 đầu, Mini đúng 3 đầu (đầu : thân : chân = 1 : 1 : 1).
 // Mỗi tỷ lệ, mỗi giới tính có bộ số đo riêng, không phóng to thu nhỏ từ nhau.
 
+// Đầu cao 1.2 (Super) và 1.0 (Mini); cả người cao 2.4 và 3.0
 const heads: Record<Ratio, { y: number; size: Vec3 }> = {
-  mini: { y: 2.206, size: [0.55, 0.544, 0.5] },
-  super: { y: 1.815, size: [0.64, 0.605, 0.57] },
+  mini: { y: 2.487, size: [0.52, 0.513, 0.48] },
+  super: { y: 1.785, size: [0.6, 0.615, 0.565] },
 };
 
 type Pair = [number, number]; // [độ cao, nửa bề ngang hoặc độ dày]
@@ -198,38 +199,38 @@ type Build = {
 const builds: Record<Ratio, Record<Gender, Build>> = {
   mini: {
     female: {
-      chin: 0.33,
-      torso: [[0.99, 0.21], [1.07, 0.23], [1.25, 0.183], [1.4, 0.184], [1.5, 0.173]],
-      shoulder: { x: 0.2, y: 1.53, r: 0.078 }, neck: 0.092,
-      arm: [[-0.05, 1.52, 0.078], [0.055, 1.39, 0.076], [0.14, 1.25, 0.065], [0.205, 1.14, 0.064], [0.265, 1.02, 0.046]],
-      leg: [[0.118, 1.0, 0.122], [0.124, 0.82, 0.116], [0.132, 0.58, 0.09], [0.135, 0.45, 0.084], [0.137, 0.32, 0.084], [0.138, 0.2, 0.063], [0.138, 0.12, 0.054]],
-      crotch: 0.78, foot: 1.08, hand: 1,
+      chin: 0.4,
+      torso: [[1.23, 0.26], [1.35, 0.235], [1.52, 0.188], [1.68, 0.19], [1.77, 0.18]],
+      shoulder: { x: 0.2, y: 1.8, r: 0.08 }, neck: 0.076,
+      arm: [[-0.03, 1.8, 0.082], [0.1, 1.64, 0.076], [0.215, 1.49, 0.068], [0.305, 1.35, 0.065], [0.39, 1.2, 0.054]],
+      leg: [[0.142, 1.2, 0.138], [0.148, 1.0, 0.132], [0.146, 0.76, 0.112], [0.14, 0.52, 0.096], [0.142, 0.36, 0.099], [0.135, 0.22, 0.078], [0.133, 0.12, 0.066]],
+      crotch: 1.0, foot: 0.95, hand: 1.22,
     },
     male: {
-      chin: 0.42,
-      torso: [[0.98, 0.19], [1.07, 0.198], [1.24, 0.204], [1.4, 0.236], [1.49, 0.236]],
-      shoulder: { x: 0.29, y: 1.535, r: 0.106 }, neck: 0.118,
-      arm: [[-0.055, 1.52, 0.1], [0.045, 1.39, 0.091], [0.115, 1.25, 0.077], [0.175, 1.14, 0.076], [0.23, 1.01, 0.055]],
-      leg: [[0.116, 1.0, 0.106], [0.128, 0.82, 0.105], [0.142, 0.58, 0.09], [0.147, 0.45, 0.087], [0.15, 0.32, 0.09], [0.151, 0.2, 0.072], [0.151, 0.12, 0.065]],
-      crotch: 0.78, foot: 1.2, hand: 1.14,
+      chin: 0.47,
+      torso: [[1.22, 0.235], [1.35, 0.222], [1.52, 0.214], [1.68, 0.238], [1.76, 0.235]],
+      shoulder: { x: 0.265, y: 1.8, r: 0.102 }, neck: 0.096,
+      arm: [[-0.045, 1.8, 0.1], [0.08, 1.64, 0.09], [0.185, 1.49, 0.08], [0.27, 1.35, 0.077], [0.35, 1.2, 0.063]],
+      leg: [[0.135, 1.2, 0.126], [0.148, 1.0, 0.125], [0.152, 0.76, 0.11], [0.15, 0.52, 0.099], [0.153, 0.36, 0.105], [0.148, 0.22, 0.088], [0.146, 0.12, 0.077]],
+      crotch: 1.0, foot: 1.05, hand: 1.32,
     },
   },
   super: {
     female: {
-      chin: 0.34,
-      torso: [[0.7, 0.25], [0.8, 0.266], [0.93, 0.232], [1.05, 0.21], [1.1, 0.192]],
-      shoulder: { x: 0.215, y: 1.11, r: 0.095 }, neck: 0.118,
-      arm: [[-0.045, 1.1, 0.1], [0.06, 1.0, 0.104], [0.14, 0.9, 0.097], [0.205, 0.82, 0.089], [0.26, 0.73, 0.062]],
-      leg: [[0.135, 0.68, 0.153], [0.145, 0.52, 0.15], [0.158, 0.36, 0.126], [0.163, 0.23, 0.104], [0.164, 0.14, 0.078]],
-      crotch: 0.48, foot: 1.42, hand: 1.08,
+      chin: 0.4,
+      torso: [[0.66, 0.245], [0.77, 0.25], [0.88, 0.217], [0.97, 0.198], [1.01, 0.182]],
+      shoulder: { x: 0.19, y: 1.04, r: 0.09 }, neck: 0.1,
+      arm: [[-0.02, 1.03, 0.093], [0.06, 0.93, 0.091], [0.12, 0.84, 0.084], [0.17, 0.75, 0.079], [0.215, 0.66, 0.064]],
+      leg: [[0.142, 0.64, 0.123], [0.146, 0.5, 0.117], [0.149, 0.35, 0.102], [0.15, 0.22, 0.09], [0.15, 0.13, 0.081]],
+      crotch: 0.44, foot: 1.2, hand: 1.12,
     },
     male: {
-      chin: 0.43,
-      torso: [[0.69, 0.225], [0.8, 0.235], [0.93, 0.245], [1.04, 0.275], [1.09, 0.268]],
-      shoulder: { x: 0.32, y: 1.11, r: 0.125 }, neck: 0.15,
-      arm: [[-0.065, 1.1, 0.122], [0.045, 1.0, 0.117], [0.12, 0.9, 0.108], [0.18, 0.82, 0.1], [0.23, 0.72, 0.072]],
-      leg: [[0.13, 0.68, 0.14], [0.147, 0.52, 0.14], [0.168, 0.36, 0.129], [0.176, 0.23, 0.115], [0.177, 0.14, 0.09]],
-      crotch: 0.48, foot: 1.56, hand: 1.2,
+      chin: 0.47,
+      torso: [[0.65, 0.222], [0.76, 0.228], [0.87, 0.23], [0.95, 0.245], [0.99, 0.232]],
+      shoulder: { x: 0.245, y: 1.04, r: 0.11 }, neck: 0.122,
+      arm: [[-0.035, 1.03, 0.11], [0.045, 0.93, 0.104], [0.1, 0.84, 0.096], [0.145, 0.75, 0.091], [0.19, 0.66, 0.073]],
+      leg: [[0.138, 0.64, 0.12], [0.148, 0.5, 0.118], [0.157, 0.35, 0.11], [0.161, 0.22, 0.102], [0.162, 0.13, 0.092]],
+      crotch: 0.44, foot: 1.34, hand: 1.24,
     },
   },
 };
@@ -370,7 +371,7 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
   const nose = ellipsoid(0, noseY, faceZ(faceShape, 0, noseY) - 0.008, 0.026, 0.02, 0.022);
   const earY = cy - ry * 0.35;
   const ears = [-1, 1].map((side) => ({
-    out: ellipsoid(side * rx * 0.99, earY, -0.03, 0.105, ry * 0.27, 0.064),
+    out: ellipsoid(side * rx * 0.985, earY, -0.03, 0.09, ry * 0.26, 0.062),
     hole: ellipsoid(side * (rx * 0.99 + 0.04), earY - 0.005, 0.042, 0.052, ry * 0.16, 0.042),
   }));
   const head: Field = (px, py, pz) => {
@@ -391,7 +392,10 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
   const arms = [-1, 1].map((side) => {
     const knots = s.arm.map(([out, h, r], i): Knot => [side * (sx + out), h, i === s.arm.length - 1 ? 0.025 : 0, r]);
     const last = knots[knots.length - 1];
-    return { field: sweep(knots), elbow: [knots[2][0], knots[2][1], knots[2][2]] as Vec3, wrist: [last[0], last[1], last[2]] as Vec3, wristR: last[3], side };
+    const before = knots[knots.length - 2];
+    const len = Math.hypot(last[0] - before[0], last[1] - before[1], last[2] - before[2]);
+    const along = [0, 1, 2].map((i) => (last[i] - before[i]) / len) as Vec3;
+    return { field: sweep(knots), elbow: [knots[2][0], knots[2][1], knots[2][2]] as Vec3, wrist: [last[0], last[1], last[2]] as Vec3, along, side };
   });
 
   const legs = [-1, 1].map((side) => {
@@ -439,10 +443,10 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
   const meshes = [paint(skinSurface, "body", skin, skinShade, all, spots, pink)];
 
   // Bàn tay nhỏ, mũm mĩm: các ngón khép sát, ngón cái tách ra
-  for (const { side, wrist, wristR } of arms) {
+  for (const { side, wrist, along: forearm, field: armField } of arms) {
     const k = s.hand;
-    const d: Vec3 = [side * 0.36, -0.93, 0.06]; // hướng của cánh tay
-    const across: Vec3 = [0.93, side * 0.36, 0];
+    const d: Vec3 = [side * 0.62, -0.78, 0.06]; // hướng của bàn tay, hơi xòe ra
+    const across: Vec3 = [0.78, side * 0.62, 0];
     const move = (along: number, sideways: number, forward = 0): Vec3 => [
       wrist[0] + (d[0] * along + across[0] * sideways) * k,
       wrist[1] + (d[1] * along + across[1] * sideways) * k,
@@ -454,15 +458,21 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
       return taper(move(0.075, n * 0.022), move(0.075 + length, n * 0.022, 0.014), 0.0175 * k, 0.0155 * k);
     });
     const palm = blend(0.022,
-      taper(move(-0.045, 0), wrist, wristR * 0.99, wristR * 1.02),
+      armField,
       ellipsoid(palmAt[0], palmAt[1], palmAt[2], 0.053 * k, 0.056 * k, 0.04 * k),
       taper(move(0.025, -side * 0.032, 0.018), move(0.078, -side * 0.066, 0.034), 0.023 * k, 0.017 * k),
     );
-    const hand = blend(0.009, palm, ...fingers);
+    const shape = blend(0.009, palm, ...fingers);
+    // chỉ giữ từ sát cổ tay trở xuống; nhích ra một chút để đè khít lên cẳng tay
+    const hand: Field = (px, py, pz) => {
+      const past = (px - wrist[0]) * forearm[0] + (py - wrist[1]) * forearm[1] + (pz - wrist[2]) * forearm[2];
+      return smax(shape(px, py, pz) - 0.0008, -0.05 - past, 0.004);
+    };
+    const around: Field = (px, py, pz) => Math.min(hand(px, py, pz), all(px, py, pz));
     const tip = move(0.11, 0);
-    const lo: Vec3 = [wrist[0] - 0.16 * k, wrist[1] - 0.17 * k, wrist[2] - 0.1 * k];
-    const hi: Vec3 = [wrist[0] + 0.16 * k, wrist[1] + 0.11 * k, wrist[2] + 0.13 * k];
-    meshes.push(paint(surface(hand, lo, hi, 0.0068), "body", skin, skinShade, hand, [{ at: tip, radius: 0.055 * k, amount: 0.3 }], pink));
+    const lo: Vec3 = [wrist[0] - 0.18 * k, wrist[1] - 0.17 * k, wrist[2] - 0.1 * k];
+    const hi: Vec3 = [wrist[0] + 0.18 * k, wrist[1] + 0.12 * k, wrist[2] + 0.13 * k];
+    meshes.push(paint(surface(hand, lo, hi, 0.0068), "body", skin, skinShade, around, [{ at: tip, radius: 0.055 * k, amount: 0.3 }], pink));
   }
 
   // Bodysuit trơn để kiểm tra dáng: là model riêng (nhóm "base"), tháo ra hay thay đồ khác đều được
