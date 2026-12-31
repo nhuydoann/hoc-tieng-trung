@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { audioPath, playAudio, speeds, type Voice } from "../lib/tts";
+import { audioPath, playAudio, speakTingting, speeds, type Speed, type Voice } from "../lib/tts";
 
 // Trang tạm để giáo viên nghe và chọn giọng. Chỉ có ở bản thử.
 const phrases = ["你好", "大家", "学生", "老师", "谢谢", "不客气", "再见", "你好，我叫李文。", "老师您好！"];
 const others = ["好", "们", "您", "你们", "同学", "王老师"];
 const voices: { id: Voice; label: string }[] = [
+  { id: "tingting", label: "Tingting" },
   { id: "nu1", label: "Nữ 1" },
   { id: "nu2", label: "Nữ 2" },
   { id: "nam1", label: "Nam" },
@@ -18,8 +19,9 @@ const doubtful = ["nu2 大家", "nu2 好"];
 export default function VoiceTest() {
   const [message, setMessage] = useState("");
 
-  async function play(path: string) {
-    setMessage((await playAudio(path)) ? "" : "Chưa phát được file này.");
+  async function play(text: string, voice: Voice, speed: Speed) {
+    if (voice === "tingting") setMessage(speakTingting(text, speed) ? "" : "Máy này không có giọng Tingting.");
+    else setMessage((await playAudio(audioPath(text, voice, speed))) ? "" : "Chưa phát được file này.");
   }
 
   const row = (text: string) => (
@@ -29,7 +31,7 @@ export default function VoiceTest() {
         <div key={v.id} className="test-voice">
           <span>{v.label}</span>
           {speeds.map((s) => (
-            <button key={s.id} type="button" className="pill" onClick={() => play(audioPath(text, v.id, s.id))} aria-label={`${text}, ${v.label}, ${s.label}`}>
+            <button key={s.id} type="button" className="pill" onClick={() => play(text, v.id, s.id)} aria-label={`${text}, ${v.label}, ${s.label}`}>
               ▶ {s.label}
             </button>
           ))}
@@ -43,7 +45,7 @@ export default function VoiceTest() {
     <div className="lesson">
       <Link href="/notebook/bai/H1-L01?muc=cihui" className="back">‹ Bài 1</Link>
       <h1>Nghe thử giọng đọc</h1>
-      <p className="note">Tất cả là giọng máy (AI) tạo sẵn, không phải người bản xứ.</p>
+      <p className="note">Bài học mặc định đọc bằng Tingting. Tất cả đều là giọng máy, không phải người bản xứ.</p>
       {message && <p className="error" role="alert">{message}</p>}
       <h2 className="group">Các mục kiểm tra</h2>
       <ul className="test-list">{phrases.map(row)}</ul>
@@ -82,7 +84,7 @@ function DeviceVoices() {
   return (
     <>
       <h2 className="group">Giọng có sẵn trên máy này ({list.length})</h2>
-      <p className="muted note">Website không còn dùng các giọng này. Chụp màn hình phần này để biết máy bạn có giọng nào.</p>
+      <p className="muted note">Website chỉ dùng Tingting trong danh sách này.</p>
       <p>
         <button type="button" className="pill" onClick={() => say()}>▶ Cách đọc cũ (không chọn giọng)</button>
       </p>

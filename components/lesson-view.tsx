@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Zh from "./zh";
 import { getSupabase, viError } from "../lib/supabase";
-import { audioPath, playAudio, speeds, type Speed, type Voice } from "../lib/tts";
+import { audioPath, findTingting, playAudio, speakTingting, speeds, type Speed, type Voice } from "../lib/tts";
 import { isPreview } from "../lib/preview";
 import type { Lesson, Word } from "../lib/notebook";
 
@@ -105,18 +105,21 @@ export default function LessonView({ id, teacher }: { id: string; teacher: boole
 }
 
 const lessonVoices: { id: Voice; label: string }[] = [
-  { id: "nu1", label: "Giọng nữ" },
-  { id: "nam1", label: "Giọng nam" },
+  { id: "tingting", label: "Tingting" },
+  { id: "nu1", label: "Nữ AI" },
+  { id: "nam1", label: "Nam AI" },
 ];
 
 function Vocabulary({ words, properNames }: { words: Word[]; properNames: Word[] }) {
-  const [voice, setVoice] = useState<Voice>("nu1");
+  const [voice, setVoice] = useState<Voice>("tingting");
   const [speed, setSpeed] = useState<Speed>("thuong");
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     try {
-      if (localStorage.getItem("tts-voice") === "nam1") setVoice("nam1");
+      findTingting(); // để trình duyệt nạp sẵn danh sách giọng
+      const saved = localStorage.getItem("tts-voice2");
+      if (saved === "nu1" || saved === "nam1") setVoice(saved);
       if (localStorage.getItem("tts-speed") === "cham") setSpeed("cham");
     } catch {}
   }, []);
@@ -129,7 +132,11 @@ function Vocabulary({ words, properNames }: { words: Word[]; properNames: Word[]
 
   async function play(text: string) {
     setMessage("");
-    const ok = await playAudio(audioPath(text, voice, speed));
+    if (voice === "tingting") {
+      if (speakTingting(text, speed)) return;
+      setMessage("Máy này không có giọng Tingting, đang dùng giọng nữ AI.");
+    }
+    const ok = await playAudio(audioPath(text, voice === "tingting" ? "nu1" : voice, speed));
     if (!ok) setMessage(`Chưa phát được âm thanh cho “${text}”.`);
   }
 
@@ -139,7 +146,7 @@ function Vocabulary({ words, properNames }: { words: Word[]; properNames: Word[]
       <div className="tts-bar">
         <div role="group" aria-label="Giọng đọc">
           {lessonVoices.map((v) => (
-            <button key={v.id} type="button" className="pill" aria-pressed={voice === v.id} onClick={() => { setVoice(v.id); remember("tts-voice", v.id); }}>
+            <button key={v.id} type="button" className="pill" aria-pressed={voice === v.id} onClick={() => { setVoice(v.id); remember("tts-voice2", v.id); }}>
               {v.label}
             </button>
           ))}
@@ -153,7 +160,7 @@ function Vocabulary({ words, properNames }: { words: Word[]; properNames: Word[]
         </div>
       </div>
       <p className="muted note">
-        Giọng máy (AI) tạo sẵn, đang thử nghiệm. Không phải người bản xứ, không phải audio của sách.
+        Tingting là giọng có sẵn trên thiết bị. Tất cả đều là giọng máy, không phải người bản xứ, không phải audio của sách.
         {isPreview && <> <a href="/notebook/nghe-thu">Trang nghe thử</a></>}
       </p>
       {message && <p className="error" role="alert">{message}</p>}
