@@ -31,6 +31,12 @@ export default function CharacterPage() {
         </button>
       </div>
       <CharacterViewer gender={gender} ratio={ratio} />
+      <p>
+        <small>
+          Super dùng model <a href="https://sketchfab.com/3d-models/chibi-base-meshblender-26dc2e543fbd486cad313637eac07159" target="_blank" rel="noreferrer">Chibi Base Mesh</a> của Eswaran,
+          giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Đã chỉnh tư thế tay, thêm mặt và đồ lót.
+        </small>
+      </p>
       <Link href="/tai-khoan">‹ Về Account</Link>
     </div>
   );
