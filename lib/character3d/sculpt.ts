@@ -104,15 +104,19 @@ type Build = {
   crotch: number;
   foot: number; // cỡ bàn chân
   hand: number; // cỡ bàn tay
+  reach: Pair; // hướng bàn tay [xòe ngang, xuống]
+  depth: number; // độ dày thân so với bề ngang
+  soft: Pair; // độ bo chỗ nối [tay, chân]
 };
 
 // Super Chibi không phân biệt nam nữ: chung một dáng người (và một đầu, xem head.ts)
 const superBuild: Build = {
-  torso: [[0.66, 0.245], [0.77, 0.25], [0.88, 0.217], [0.97, 0.198], [1.01, 0.182]],
-  shoulder: { x: 0.19, y: 1.04, r: 0.09 }, neck: 0.1,
-  arm: [[-0.02, 1.03, 0.093], [0.06, 0.93, 0.091], [0.12, 0.84, 0.084], [0.17, 0.75, 0.079], [0.215, 0.66, 0.064]],
-  leg: [[0.142, 0.64, 0.123], [0.146, 0.5, 0.117], [0.149, 0.35, 0.102], [0.15, 0.22, 0.09], [0.15, 0.13, 0.081]],
-  crotch: 0.44, foot: 1.2, hand: 1.12,
+  torso: [[0.7, 0.212], [0.8, 0.197], [0.9, 0.188], [0.99, 0.18], [1.07, 0.152]],
+  shoulder: { x: 0.16, y: 1.09, r: 0.062 }, neck: 0.062,
+  arm: [[-0.008, 1.095, 0.062], [0.05, 0.97, 0.052], [0.112, 0.84, 0.047], [0.17, 0.73, 0.045], [0.215, 0.655, 0.042]],
+  leg: [[0.128, 0.62, 0.105], [0.14, 0.47, 0.097], [0.122, 0.3, 0.077], [0.104, 0.15, 0.058], [0.096, 0.07, 0.048]],
+  crotch: 0.52, foot: 0.68, hand: 0.9,
+  reach: [0.46, 0.89], depth: 0.7, soft: [0.04, 0.055],
 };
 
 const builds: Record<Ratio, Record<Gender, Build>> = {
@@ -123,6 +127,7 @@ const builds: Record<Ratio, Record<Gender, Build>> = {
       arm: [[-0.03, 1.8, 0.082], [0.1, 1.64, 0.076], [0.215, 1.49, 0.068], [0.305, 1.35, 0.065], [0.39, 1.2, 0.054]],
       leg: [[0.142, 1.2, 0.138], [0.148, 1.0, 0.132], [0.146, 0.76, 0.112], [0.14, 0.52, 0.096], [0.142, 0.36, 0.099], [0.135, 0.22, 0.078], [0.133, 0.12, 0.066]],
       crotch: 1.0, foot: 0.95, hand: 1.22,
+      reach: [0.62, 0.78], depth: 0.81, soft: [0.07, 0.085],
     },
     male: {
       torso: [[1.22, 0.235], [1.35, 0.222], [1.52, 0.214], [1.68, 0.238], [1.76, 0.235]],
@@ -130,6 +135,7 @@ const builds: Record<Ratio, Record<Gender, Build>> = {
       arm: [[-0.045, 1.8, 0.1], [0.08, 1.64, 0.09], [0.185, 1.49, 0.08], [0.27, 1.35, 0.077], [0.35, 1.2, 0.063]],
       leg: [[0.135, 1.2, 0.126], [0.148, 1.0, 0.125], [0.152, 0.76, 0.11], [0.15, 0.52, 0.099], [0.153, 0.36, 0.105], [0.148, 0.22, 0.088], [0.146, 0.12, 0.077]],
       crotch: 1.0, foot: 1.05, hand: 1.32,
+      reach: [0.62, 0.78], depth: 0.81, soft: [0.07, 0.085],
     },
   },
   super: { female: superBuild, male: superBuild },
@@ -254,7 +260,7 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
   const torso = flatten(blend(0.07,
     sweep(s.torso.map(([h, r]): Knot => [0, h, 0, r])),
     ...[-1, 1].map((side) => sweep([[0, sy + 0.07, 0, s.neck], [side * (sx - 0.05), sy, 0, sr]], 4)),
-  ), 0.81);
+  ), s.depth);
   const neck = sweep([[0, sy, -0.015, s.neck * 1.08], [0, cy - ry * 0.68, -0.015, s.neck]], 3);
   const trunk = blend(0.06, torso, neck);
 
@@ -290,7 +296,7 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
     for (const l of limbs) d = Math.min(d, smin(t, l.field(px, py, pz), l.k));
     return d;
   };
-  const body = join([...arms.map((a) => ({ field: a.field, k: 0.07 })), ...legs.map((l) => ({ field: l.field, k: 0.085 }))]);
+  const body = join([...arms.map((a) => ({ field: a.field, k: s.soft[0] })), ...legs.map((l) => ({ field: l.field, k: s.soft[1] }))]);
   const all: Field = (px, py, pz) => smin(body(px, py, pz), head(px, py, pz), 0.055);
 
   const skin = rgb("#FFE3D5"), skinShade = rgb("#DC8D85"), pink = rgb("#F79A9A");
@@ -308,8 +314,8 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
   const skinSurface = surface(skinField, [-bounds, -0.03, -0.64], [bounds, collarTop + 0.1, 0.7], 0.021);
 
   // Số đo khuôn mặt tính theo đầu, lấy theo ảnh mẫu
-  const ex = rx * 0.47, ey = cy - ry * 0.2;
-  const cheekX = rx * 0.64, cheekY = cy - ry * 0.52;
+  const ex = rx * 0.47, ey = base.eyeY;
+  const cheekX = rx * 0.64, cheekY = base.cheekY;
   const spots: Spot[] = [
     ...[-1, 1].map((side) => ({ at: [side * cheekX, cheekY, faceZ(faceShape, side * cheekX, cheekY)] as Vec3, radius: 0.13, amount: 0.68 })),
     ...[-1, 1].map((side) => ({ at: [side * (rx + 0.05), earY, 0.02] as Vec3, radius: 0.12, amount: 0.5 })),
@@ -326,8 +332,8 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
   // Bàn tay nhỏ, mũm mĩm: các ngón khép sát, ngón cái tách ra
   for (const { side, wrist, along: forearm, field: armField } of arms) {
     const k = s.hand;
-    const d: Vec3 = [side * 0.62, -0.78, 0.06]; // hướng của bàn tay, hơi xòe ra
-    const across: Vec3 = [0.78, side * 0.62, 0];
+    const d: Vec3 = [side * s.reach[0], -s.reach[1], 0.06]; // hướng của bàn tay, hơi xòe ra
+    const across: Vec3 = [s.reach[1], side * s.reach[0], 0];
     const move = (along: number, sideways: number, forward = 0): Vec3 => [
       wrist[0] + (d[0] * along + across[0] * sideways) * k,
       wrist[1] + (d[1] * along + across[1] * sideways) * k,
@@ -359,7 +365,7 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
   // Bodysuit trơn để kiểm tra dáng: là model riêng (nhóm "base"), tháo ra hay thay đồ khác đều được
   const neckline = sy + 0.035;
   const legCut = s.crotch - 0.03;
-  const covered = join(legs.map((l) => ({ field: l.field, k: 0.085 })));
+  const covered = join(legs.map((l) => ({ field: l.field, k: s.soft[1] })));
   const armholes = [-1, 1].map((side) => ellipsoid(side * (sx + 0.015), sy - 0.005, 0, sr * 1.12, sr * 1.75, 0.6));
   const suit: Field = (px, py, pz) => {
     let d = smax(covered(px, py, pz) - 0.013, smax(legCut - py, py - neckline, 0.01), 0.01);
@@ -404,7 +410,7 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
       meshes.push(stroke(head, [bx + 0.006, cheekY + 0.024], [bx, cheekY], [bx - 0.006, cheekY - 0.024], 0.008, flatLift(0.005), male ? "#F5A49E" : "#EE8C8C"));
     }
   }
-  const my = cy - ry * 0.61;
+  const my = base.mouthY;
   meshes.push(stroke(head, [-0.068, my + 0.014], [0, my - 0.03], [0.068, my + 0.014], 0.012, flatLift(0.006), "#B9605A"));
   return meshes;
 }
