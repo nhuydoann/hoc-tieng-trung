@@ -92,7 +92,7 @@ function surface(f: Field, min: Vec3, max: Vec3, h: number): Surface {
 
 /* ---------- Số đo ---------- */
 // Theo bảng tỷ lệ tham khảo: Super đúng 2 đầu, Mini đúng 3 đầu (đầu : thân : chân = 1 : 1 : 1).
-// Mỗi tỷ lệ, mỗi giới tính có bộ số đo riêng, không phóng to thu nhỏ từ nhau.
+// Mini có số đo riêng cho nam và nữ; Super dùng chung một dáng. Không phóng to thu nhỏ từ nhau.
 
 type Pair = [number, number]; // [độ cao, nửa bề ngang hoặc độ dày]
 type Build = {
@@ -104,6 +104,15 @@ type Build = {
   crotch: number;
   foot: number; // cỡ bàn chân
   hand: number; // cỡ bàn tay
+};
+
+// Super Chibi không phân biệt nam nữ: chung một dáng người (và một đầu, xem head.ts)
+const superBuild: Build = {
+  torso: [[0.66, 0.245], [0.77, 0.25], [0.88, 0.217], [0.97, 0.198], [1.01, 0.182]],
+  shoulder: { x: 0.19, y: 1.04, r: 0.09 }, neck: 0.1,
+  arm: [[-0.02, 1.03, 0.093], [0.06, 0.93, 0.091], [0.12, 0.84, 0.084], [0.17, 0.75, 0.079], [0.215, 0.66, 0.064]],
+  leg: [[0.142, 0.64, 0.123], [0.146, 0.5, 0.117], [0.149, 0.35, 0.102], [0.15, 0.22, 0.09], [0.15, 0.13, 0.081]],
+  crotch: 0.44, foot: 1.2, hand: 1.12,
 };
 
 const builds: Record<Ratio, Record<Gender, Build>> = {
@@ -123,22 +132,7 @@ const builds: Record<Ratio, Record<Gender, Build>> = {
       crotch: 1.0, foot: 1.05, hand: 1.32,
     },
   },
-  super: {
-    female: {
-      torso: [[0.66, 0.245], [0.77, 0.25], [0.88, 0.217], [0.97, 0.198], [1.01, 0.182]],
-      shoulder: { x: 0.19, y: 1.04, r: 0.09 }, neck: 0.1,
-      arm: [[-0.02, 1.03, 0.093], [0.06, 0.93, 0.091], [0.12, 0.84, 0.084], [0.17, 0.75, 0.079], [0.215, 0.66, 0.064]],
-      leg: [[0.142, 0.64, 0.123], [0.146, 0.5, 0.117], [0.149, 0.35, 0.102], [0.15, 0.22, 0.09], [0.15, 0.13, 0.081]],
-      crotch: 0.44, foot: 1.2, hand: 1.12,
-    },
-    male: {
-      torso: [[0.65, 0.222], [0.76, 0.228], [0.87, 0.23], [0.95, 0.245], [0.99, 0.232]],
-      shoulder: { x: 0.245, y: 1.04, r: 0.11 }, neck: 0.122,
-      arm: [[-0.035, 1.03, 0.11], [0.045, 0.93, 0.104], [0.1, 0.84, 0.096], [0.145, 0.75, 0.091], [0.19, 0.66, 0.073]],
-      leg: [[0.138, 0.64, 0.12], [0.148, 0.5, 0.118], [0.157, 0.35, 0.11], [0.161, 0.22, 0.102], [0.162, 0.13, 0.092]],
-      crotch: 0.44, foot: 1.34, hand: 1.24,
-    },
-  },
+  super: { female: superBuild, male: superBuild },
 };
 
 /* ---------- Màu ---------- */
