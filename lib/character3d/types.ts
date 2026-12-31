@@ -24,8 +24,8 @@ export type AccountAvatar = "girl" | "cat" | "blossom";
 
 export type Vec3 = [number, number, number];
 
-// body = da liền một khối, base = đồ lót nền (sau này quần áo thay), face = mắt mày miệng (sau này đổi biểu cảm)
-export type Group = "body" | "base" | "face";
+// head = đầu cố định theo tỷ lệ, body = thân, base = đồ lót nền (sau này quần áo thay), face = mắt mày miệng (sau này đổi biểu cảm)
+export type Group = "head" | "body" | "base" | "face";
 
 // Một mảnh bề mặt đã nặn xong. colors là màu sRGB 0..1 cho từng điểm.
 export type Mesh = {

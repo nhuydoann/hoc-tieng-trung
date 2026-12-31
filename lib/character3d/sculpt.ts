@@ -1,92 +1,9 @@
 // Nặn thân Soft Chibi bằng SDF (signed distance field): mỗi phần là một "cục đất sét",
 // hòa vào nhau (smooth union) rồi mới tạo bề mặt, nên không có đường nối.
 // Mini ≈ 3 đầu, Super ≈ 2 đầu. Đây vẫn là model tạm, GLB trong models.ts sẽ thay thế.
+import { headBase } from "./head";
+import { blend, ellipsoid, faceZ, flatten, gradient, smax, smin, sweep, taper, type Field, type Knot } from "./sdf";
 import type { Gender, Group, Mesh, Ratio, Vec3 } from "./types";
-
-type Field = (x: number, y: number, z: number) => number;
-
-/* ---------- Hình cơ bản và phép hòa trộn ---------- */
-
-const ellipsoid = (cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): Field => (x, y, z) => {
-  const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz;
-  const k0 = Math.sqrt(a * a + b * b + c * c);
-  const d = a / rx, e = b / ry, f = c / rz;
-  const k1 = Math.sqrt(d * d + e * e + f * f);
-  return k1 < 1e-9 ? -Math.min(rx, ry, rz) : (k0 * (k0 - 1)) / k1;
-};
-
-// Thanh tròn hai đầu to nhỏ khác nhau (công thức của Inigo Quilez)
-const taper = (a: Vec3, b: Vec3, r1: number, r2: number): Field => {
-  const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2];
-  const l2 = bx * bx + by * by + bz * bz;
-  const rr = r1 - r2;
-  const a2 = l2 - rr * rr;
-  const il2 = 1 / l2;
-  return (x, y, z) => {
-    const px = x - a[0], py = y - a[1], pz = z - a[2];
-    const t = px * bx + py * by + pz * bz;
-    const u = t - l2;
-    const qx = px * l2 - bx * t, qy = py * l2 - by * t, qz = pz * l2 - bz * t;
-    const x2 = qx * qx + qy * qy + qz * qz;
-    const k = Math.sign(rr) * rr * rr * x2;
-    if (Math.sign(u) * a2 * u * u * l2 > k) return Math.sqrt(x2 + u * u * l2) * il2 - r2;
-    if (Math.sign(t) * a2 * t * t * l2 < k) return Math.sqrt(x2 + t * t * l2) * il2 - r1;
-    return (Math.sqrt(x2 * a2 * il2) + t * rr) * il2 - r1;
-  };
-};
-
-const smin = (a: number, b: number, k: number) => {
-  const h = Math.max(k - Math.abs(a - b), 0) / k;
-  return Math.min(a, b) - h * h * k * 0.25;
-};
-const smax = (a: number, b: number, k: number) => -smin(-a, -b, k);
-const blend = (k: number, first: Field, ...rest: Field[]): Field => (x, y, z) => {
-  let d = first(x, y, z);
-  for (const f of rest) d = smin(d, f(x, y, z), k);
-  return d;
-};
-const flatten = (f: Field, depth: number): Field => (x, y, z) => f(x, y, z / depth) * depth;
-
-function gradient(f: Field, x: number, y: number, z: number): Vec3 {
-  const e = 0.004;
-  const gx = f(x + e, y, z) - f(x - e, y, z);
-  const gy = f(x, y + e, z) - f(x, y - e, z);
-  const gz = f(x, y, z + e) - f(x, y, z - e);
-  const n = Math.hypot(gx, gy, gz) || 1;
-  return [gx / n, gy / n, gz / n];
-}
-
-// Một "cọng đất sét": đường cong đi qua các nút [x, y, z, độ dày], độ dày đổi liên tục.
-// Nhờ vậy tay chân không còn là các đoạn nối với nhau.
-type Knot = [number, number, number, number];
-
-function sweep(knots: Knot[], steps = 6): Field {
-  const points: Knot[] = [];
-  for (let i = 0; i < knots.length - 1; i++) {
-    const a = knots[Math.max(i - 1, 0)], b = knots[i], c = knots[i + 1], d = knots[Math.min(i + 2, knots.length - 1)];
-    for (let j = 0; j < steps; j++) {
-      const s = j / steps;
-      points.push([0, 1, 2, 3].map((k) =>
-        0.5 * (2 * b[k] + (c[k] - a[k]) * s + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * s * s + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * s * s * s),
-      ) as Knot);
-    }
-  }
-  points.push(knots[knots.length - 1]);
-  const parts = points.slice(1).map((b, i) => {
-    const a = points[i];
-    return taper([a[0], a[1], a[2]], [b[0], b[1], b[2]], a[3], b[3]);
-  });
-  const low = [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k] - p[3])));
-  const high = [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k] + p[3])));
-  return (x, y, z) => {
-    // ở xa thì trả lời nhanh, đỡ tính
-    const outside = Math.max(low[0] - x, x - high[0], low[1] - y, y - high[1], low[2] - z, z - high[2]);
-    if (outside > 0.13) return outside;
-    let d = Infinity;
-    for (const part of parts) d = Math.min(d, part(x, y, z));
-    return d;
-  };
-}
 
 /* ---------- Tạo bề mặt (surface nets) ---------- */
 
@@ -177,15 +94,8 @@ function surface(f: Field, min: Vec3, max: Vec3, h: number): Surface {
 // Theo bảng tỷ lệ tham khảo: Super đúng 2 đầu, Mini đúng 3 đầu (đầu : thân : chân = 1 : 1 : 1).
 // Mỗi tỷ lệ, mỗi giới tính có bộ số đo riêng, không phóng to thu nhỏ từ nhau.
 
-// Đầu cao 1.2 (Super) và 1.0 (Mini); cả người cao 2.4 và 3.0
-const heads: Record<Ratio, { y: number; size: Vec3 }> = {
-  mini: { y: 2.487, size: [0.52, 0.513, 0.48] },
-  super: { y: 1.785, size: [0.6, 0.615, 0.565] },
-};
-
 type Pair = [number, number]; // [độ cao, nửa bề ngang hoặc độ dày]
 type Build = {
-  chin: number; // độ rộng cằm
   torso: Pair[]; // từ hông lên ngực
   shoulder: { x: number; y: number; r: number };
   neck: number;
@@ -199,7 +109,6 @@ type Build = {
 const builds: Record<Ratio, Record<Gender, Build>> = {
   mini: {
     female: {
-      chin: 0.4,
       torso: [[1.23, 0.26], [1.35, 0.235], [1.52, 0.188], [1.68, 0.19], [1.77, 0.18]],
       shoulder: { x: 0.2, y: 1.8, r: 0.08 }, neck: 0.076,
       arm: [[-0.03, 1.8, 0.082], [0.1, 1.64, 0.076], [0.215, 1.49, 0.068], [0.305, 1.35, 0.065], [0.39, 1.2, 0.054]],
@@ -207,7 +116,6 @@ const builds: Record<Ratio, Record<Gender, Build>> = {
       crotch: 1.0, foot: 0.95, hand: 1.22,
     },
     male: {
-      chin: 0.47,
       torso: [[1.22, 0.235], [1.35, 0.222], [1.52, 0.214], [1.68, 0.238], [1.76, 0.235]],
       shoulder: { x: 0.265, y: 1.8, r: 0.102 }, neck: 0.096,
       arm: [[-0.045, 1.8, 0.1], [0.08, 1.64, 0.09], [0.185, 1.49, 0.08], [0.27, 1.35, 0.077], [0.35, 1.2, 0.063]],
@@ -217,7 +125,6 @@ const builds: Record<Ratio, Record<Gender, Build>> = {
   },
   super: {
     female: {
-      chin: 0.4,
       torso: [[0.66, 0.245], [0.77, 0.25], [0.88, 0.217], [0.97, 0.198], [1.01, 0.182]],
       shoulder: { x: 0.19, y: 1.04, r: 0.09 }, neck: 0.1,
       arm: [[-0.02, 1.03, 0.093], [0.06, 0.93, 0.091], [0.12, 0.84, 0.084], [0.17, 0.75, 0.079], [0.215, 0.66, 0.064]],
@@ -225,7 +132,6 @@ const builds: Record<Ratio, Record<Gender, Build>> = {
       crotch: 0.44, foot: 1.2, hand: 1.12,
     },
     male: {
-      chin: 0.47,
       torso: [[0.65, 0.222], [0.76, 0.228], [0.87, 0.23], [0.95, 0.245], [0.99, 0.232]],
       shoulder: { x: 0.245, y: 1.04, r: 0.11 }, neck: 0.122,
       arm: [[-0.035, 1.03, 0.11], [0.045, 0.93, 0.104], [0.1, 0.84, 0.096], [0.145, 0.75, 0.091], [0.19, 0.66, 0.073]],
@@ -234,9 +140,6 @@ const builds: Record<Ratio, Record<Gender, Build>> = {
     },
   },
 };
-
-// Vị trí đầu, dùng để gắn tóc và phụ kiện sau này
-export const headAnchor = (ratio: Ratio) => heads[ratio];
 
 /* ---------- Màu ---------- */
 
@@ -281,16 +184,6 @@ function paint(s: Surface, group: Group, color: Vec3, shade: Vec3, occluder: Fie
 type Point = [number, number];
 type Lift = (x: number, y: number) => number; // độ nổi lên khỏi da
 type Ink = string | ((x: number, y: number) => Vec3);
-
-function faceZ(head: Field, x: number, y: number) {
-  let z = 1.2;
-  for (let i = 0; i < 80; i++) {
-    const d = head(x, y, z);
-    if (d < 0.0005) break;
-    z -= Math.max(d * 0.8, 0.0005);
-  }
-  return z;
-}
 
 function decal(head: Field, grid: Point[][], lift: Lift, ink: Ink, finish?: Mesh["finish"]): Mesh {
   const positions: number[] = [], normals: number[] = [], colors: number[] = [], indices: number[] = [];
@@ -359,26 +252,8 @@ function stroke(head: Field, a: Point, mid: Point, b: Point, width: number, lift
 
 export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
   const s = builds[ratio][gender];
-  const { y: cy, size: [rx, ry, rz] } = heads[ratio];
-
-  // Đầu: hộp sọ bầu, má đầy, cằm nhỏ bo cong
-  const faceShape = blend(0.13,
-    ellipsoid(0, cy + ry * 0.06, -0.01, rx * 0.912, ry * 0.94, rz),
-    ...[-1, 1].map((side) => ellipsoid(side * rx * 0.45, cy - ry * 0.39, rz * 0.3, rx * 0.52, ry * 0.45, rz * 0.56)),
-    ellipsoid(0, cy - ry * 0.6, rz * 0.3, rx * s.chin, ry * 0.35, rz * 0.52),
-  );
-  const noseY = cy - ry * 0.46;
-  const nose = ellipsoid(0, noseY, faceZ(faceShape, 0, noseY) - 0.008, 0.026, 0.02, 0.022);
-  const earY = cy - ry * 0.35;
-  const ears = [-1, 1].map((side) => ({
-    out: ellipsoid(side * rx * 0.985, earY, -0.03, 0.09, ry * 0.26, 0.062),
-    hole: ellipsoid(side * (rx * 0.99 + 0.04), earY - 0.005, 0.042, 0.052, ry * 0.16, 0.042),
-  }));
-  const head: Field = (px, py, pz) => {
-    let d = smin(faceShape(px, py, pz), nose(px, py, pz), 0.03);
-    for (const ear of ears) d = smax(smin(d, ear.out(px, py, pz), 0.035), -ear.hole(px, py, pz), 0.03);
-    return d;
-  };
+  const base = headBase(ratio); // không phụ thuộc giới tính
+  const { cy, rx, ry, noseY, earY, face: faceShape, field: head } = base;
 
   // Thân: một khối liền từ hông lên ngực, vai xuôi, cổ ngắn
   const { x: sx, y: sy, r: sr } = s.shoulder;
@@ -426,8 +301,17 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
 
   const skin = rgb("#FFE3D5"), skinShade = rgb("#DC8D85"), pink = rgb("#F79A9A");
   const reach = sx + s.arm[s.arm.length - 1][0] + 0.18;
-  const bounds = Math.max(reach, rx + 0.16);
-  const skinSurface = surface(all, [-bounds, -0.03, -0.64], [bounds, cy + ry + 0.08, 0.7], 0.021);
+  const bounds = Math.max(reach, 0.62);
+  // Đầu là một mảnh riêng, lấy đúng từ head base
+  const headSurface = surface(head, [-rx - 0.16, cy - ry - 0.08, -0.7], [rx + 0.16, cy + ry + 0.08, 0.7], 0.021);
+  // Thân thêm một "cổ áo da" bo mềm chỗ cổ gắn vào đầu, nằm ngoài head base nên đầu không bị đổi
+  const collarTop = cy - ry * 0.55;
+  const skinField: Field = (px, py, pz) => {
+    const b = body(px, py, pz);
+    const outside = Math.max(py - collarTop, Math.hypot(px, pz + 0.015) - s.neck - 0.12);
+    return Math.min(b, smax(smin(b, head(px, py, pz) + 0.004, 0.055), outside, 0.004));
+  };
+  const skinSurface = surface(skinField, [-bounds, -0.03, -0.64], [bounds, collarTop + 0.1, 0.7], 0.021);
 
   // Số đo khuôn mặt tính theo đầu, lấy theo ảnh mẫu
   const ex = rx * 0.47, ey = cy - ry * 0.2;
@@ -440,7 +324,10 @@ export function sculpt(gender: Gender, ratio: Ratio): Mesh[] {
     ...legs.map((l) => ({ at: [l.knee[0], l.knee[1], 0.09] as Vec3, radius: 0.085, amount: 0.22 })),
     ...legs.map((l) => ({ at: l.foot, radius: 0.09, amount: 0.3 })),
   ];
-  const meshes = [paint(skinSurface, "body", skin, skinShade, all, spots, pink)];
+  const meshes = [
+    paint(headSurface, "head", skin, skinShade, all, spots, pink),
+    paint(skinSurface, "body", skin, skinShade, all, spots, pink),
+  ];
 
   // Bàn tay nhỏ, mũm mĩm: các ngón khép sát, ngón cái tách ra
   for (const { side, wrist, along: forearm, field: armField } of arms) {
