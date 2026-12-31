@@ -40,15 +40,15 @@ body.in-game { overflow: hidden; overscroll-behavior: none; position: fixed; ins
 .g-act b { font-size: 25px; } .g-act span { font-size: 12px; white-space: nowrap; }
 .game button:focus-visible, .game a:focus-visible { outline: 3px solid #b8386b; outline-offset: 2px; }
 
-.g-help { position: absolute; left: 50%; top: calc(var(--high) + 56px); transform: translateX(-50%); width: max-content; max-width: min(420px, 84vw); padding: 9px 15px; border-radius: 14px; background: rgba(35,32,30,.72); color: #fff; font-size: 14px; text-align: center; pointer-events: none; }
+.g-help { position: absolute; left: 50%; top: calc(var(--high) + 56px); transform: translateX(-50%); width: max-content; max-width: min(420px, 84%); padding: 9px 15px; border-radius: 14px; background: rgba(35,32,30,.72); color: #fff; font-size: 14px; text-align: center; pointer-events: none; }
 .g-toast { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.6); pointer-events: none; }
 .g-toast b { font-size: 42px; } .g-toast i { font-style: normal; } .g-toast span { font-weight: 600; }
 
-.g-card { position: absolute; left: 50%; top: calc(var(--high) + 58px); transform: translateX(-50%); width: min(330px, 86vw); padding: 14px 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; border-radius: 18px; background: rgba(255,255,255,.94); }
+.g-card { position: absolute; left: 50%; top: calc(var(--high) + 58px); transform: translateX(-50%); width: min(330px, 86%); padding: 14px 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; border-radius: 18px; background: rgba(255,255,255,.94); }
 .g-card > button { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; }
 .g-card b { font-size: 32px; } .g-card i { font-style: normal; font-family: "Noto Sans SC", system-ui, sans-serif; color: #9c2f5b; } .g-card strong { margin-top: 2px; } .g-card span { margin-top: 5px; font-size: 13.5px; color: #5d554b; }
 
-.g-panel { position: absolute; top: calc(var(--high) + 54px); right: var(--right); width: min(290px, 82vw); max-height: calc(100% - 90px); overflow: auto; touch-action: pan-y; padding: 12px 16px 14px; border-radius: 18px; background: rgba(255,255,255,.95); font-size: 14px; }
+.g-panel { position: absolute; top: calc(var(--high) + 54px); right: var(--right); width: min(290px, 82%); max-height: calc(100% - 90px); overflow: auto; touch-action: pan-y; padding: 12px 16px 14px; border-radius: 18px; background: rgba(255,255,255,.95); font-size: 14px; }
 .g-panel h2 { margin: 12px 0 6px; font-size: 15px; } .g-panel h2 em { float: right; font-style: normal; color: #9c2f5b; }
 .g-panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; } .g-panel li { color: #6b6258; } .g-panel li::before { content: "○ "; } .g-panel li.ok { color: #2f2b25; } .g-panel li.ok::before { content: "✓ "; color: #9c2f5b; }
 .g-clock { margin: 0; } .g-clock b { font-size: 19px; } .g-note { margin: 6px 0 0; font-size: 12.5px; color: #6b6258; }
@@ -59,5 +59,24 @@ body.in-game { overflow: hidden; overscroll-behavior: none; position: fixed; ins
 .g-bubble { width: max-content; max-width: 280px; display: flex; flex-direction: column; padding: 9px 14px 10px; border-radius: 16px; background: rgba(255,255,255,.96); text-align: center; transition: opacity .15s; } .g-bubble b { font-size: 19px; font-weight: 600; } .g-bubble i { font-style: normal; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 13px; color: #9c2f5b; } .g-bubble span { font-size: 13.5px; }
 .g-dot { width: 30px; height: 22px; border-radius: 11px; background: #fff; } .g-dot::after { content: "···"; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: #9c2f5b; }
 
-@media (max-width: 700px) { .g-place span { display: none; } .g-key { width: 54px; height: 54px; } .g-act { min-width: 68px; height: 68px; } .g-stick { width: 48%; } }
+.g-full { width: 100%; min-height: 44px; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #f8cbd9; border-radius: 11px; background: #fff; }
+.g-map { margin: 0; display: grid; gap: 4px; } .g-map div { display: flex; justify-content: space-between; } .g-map dt { font-weight: 600; } .g-map dd { margin: 0; color: #5d554b; }
+
+/* Chuột và bàn phím: không cần nút cảm ứng */
+.desk .g-host canvas { cursor: grab; } .desk .g-host canvas:active { cursor: grabbing; }
+.desk .g-act { height: 52px; flex-direction: row; gap: 9px; padding: 0 16px; border-radius: 26px; } .desk .g-act b { font-size: 21px; } .desk .g-act span { font-size: 14px; }
+.g-act kbd { font: 600 13px/1 system-ui, sans-serif; padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,.75); }
+.desk .g-keys { right: 50%; transform: translateX(50%); bottom: 34px; }
+.desk .g-help { max-width: min(560px, 84%); }
+
+
 @media (prefers-reduced-motion: reduce) { .g-fade, .g-top, .g-side, .g-key { transition: none; } }
+/* Điện thoại: luôn nằm ngang nên chiều cao rất thấp */
+.phone .g-card { left: var(--edge); top: calc(var(--high) + 50px); transform: none; width: 268px; padding: 9px 14px 11px; } .phone .g-card b { font-size: 25px; } .phone .g-card span { font-size: 12.5px; }
+.phone .g-panel { top: calc(var(--high) + 48px); max-height: calc(100% - 70px); }
+.phone .g-stick { height: 64%; } .phone .g-toast { top: 12%; }
+.phone .g-help { font-size: 13px; top: var(--high); max-width: 42%; }
+.phone .g-key { width: 54px; height: 54px; } .phone .g-act { min-width: 68px; height: 68px; }
+/* Máy đang cầm dọc: xoay cả khung 90 độ, tai thỏ nằm bên trái */
+.turned { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); --edge: max(14px, env(safe-area-inset-top)); --right: max(14px, env(safe-area-inset-bottom)); --low: max(16px, env(safe-area-inset-left)); --high: max(12px, env(safe-area-inset-right)); }
+.turned .g-panel { touch-action: pan-x pan-y; }

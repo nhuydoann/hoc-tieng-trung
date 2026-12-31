@@ -28,9 +28,10 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
   const canvas = renderer.domElement;
   let quality = start, dead = false;
   const amount = { nhe: 0.55, vua: 0.85, dep: 1 }[start];
-  const ratios = { nhe: 1, vua: 1.5, dep: 2 };
-  let ratio = Math.min(devicePixelRatio, ratios[quality]);
-  renderer.setPixelRatio(ratio);
+  // Độ nét tính theo số điểm ảnh máy phải vẽ, nên điện thoại vẫn nét mà màn hình lớn không bị quá tải
+  const budget = { nhe: 1.2e6, vua: 2.4e6, dep: 4e6 };
+  let scale = 1;
+  const ratio = () => Math.max(0.75, scale * Math.max(0.8, Math.min(devicePixelRatio, 2, Math.sqrt(budget[quality] / Math.max(1, host.clientWidth * host.clientHeight)))));
 
   onStep(8);
   const names = ["mini-nu", "npc-nu-1", "npc-nu-2", "npc-nu-3", "npc-nam-1", "npc-nam-2"];
@@ -82,12 +83,14 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
   /* ---------- Điều khiển ---------- */
   const resize = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
-    renderer.setPixelRatio(ratio); renderer.setSize(w, h);
-    third.aspect = w / h; third.fov = w < h ? 62 : 52; third.updateProjectionMatrix();
+    renderer.setPixelRatio(ratio()); renderer.setSize(w, h);
+    third.aspect = w / h; third.fov = w < h * 0.62 ? 70 : w < h ? 62 : 52; third.updateProjectionMatrix();
   };
   const watch = new ResizeObserver(resize); watch.observe(host); resize();
 
   type Touch = { x: number; y: number };
+  // Khi game tự xoay ngang trên điện thoại đang cầm dọc, trục chạm phải xoay theo
+  const spot = (e: PointerEvent): Touch => (host.closest(".turned") ? { x: e.clientY, y: -e.clientX } : { x: e.clientX, y: e.clientY });
   const touches = new Map<number, Touch>(); let pinch = 0;
   const look = (dx: number, dy: number) => {
     idleLook = 0;
@@ -97,23 +100,23 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
     pan.x = Math.max(-90 - pos.x, Math.min(95 - pos.x, pan.x)); pan.z = Math.max(-85 - pos.z, Math.min(60 - pos.z, pan.z));
   };
   const zoom = (f: number) => { if (mode === "theo") dist = Math.max(1.7, Math.min(9, dist * f)); else isoSize = Math.max(16, Math.min(175, isoSize * f)); };
-  const down = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = 0; };
+  const down = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); touches.set(e.pointerId, spot(e)); pinch = 0; };
   const move = (e: PointerEvent) => {
     const p = touches.get(e.pointerId); if (!p) return;
-    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    const at = spot(e), dx = at.x - p.x, dy = at.y - p.y; p.x = at.x; p.y = at.y;
     if (touches.size === 1) return look(dx, dy);
     const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoom(pinch / Math.max(1, d)); pinch = d;
   };
   const lift = (e: PointerEvent) => { touches.delete(e.pointerId); pinch = 0; };
-  const wheel = (e: WheelEvent) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0011)); };
+  const wheel = (e: WheelEvent) => { e.preventDefault(); zoom(Math.exp(e.deltaY * (e.deltaMode ? 20 : 1) * (e.ctrlKey ? 0.009 : 0.0011))); };
   const stop = (e: Event) => e.preventDefault();
   const doJump = () => { if (seat) return stand(); buffered = 0.14; };
   const setMode = (m: Mode) => { if (m === mode) return; mode = m; pan.set(0, 0, 0); if (m === "toancanh") { isoTurn = Math.round((camYaw - Math.PI / 4) / (Math.PI / 2)); isoYaw = Math.PI / 4 + (isoTurn * Math.PI) / 2; isoShown = 24; } };
   const key = (e: KeyboardEvent) => {
     const on = e.type === "keydown", k = e.key.toLowerCase();
     if (e.metaKey || e.ctrlKey) return;
-    if (on && !e.repeat) { if (k === " ") doJump(); if (k === "e" || k === "enter") action?.run(); if (k === "m") setMode(mode === "theo" ? "toancanh" : "theo"); if (k === "q") { if (mode === "toancanh") isoTurn++; } }
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "shift"].includes(k)) { if (on) keys.add(k); else keys.delete(k); }
+    if (on && !e.repeat) { if (k === " ") doJump(); if (k === "e" || (k === "enter" && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement))) action?.run(); if (k === "escape") card = null; if (k === "=" || k === "+") zoom(0.8); if (k === "-") zoom(1.25); if (k === "m") setMode(mode === "theo" ? "toancanh" : "theo"); if (mode === "toancanh") { if (k === "q") isoTurn++; if (k === "r") isoTurn--; } }
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "q", "r", "shift"].includes(k)) { if (on) keys.add(k); else keys.delete(k); }
     if (k === " " || k.startsWith("arrow")) e.preventDefault();
   };
   const blur = () => { keys.clear(); touches.clear(); stick.x = stick.y = 0; };
@@ -182,6 +185,7 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
   const want = new THREE.Vector3(), focus = new THREE.Vector3();
   const look3 = (dt: number) => {
     idleLook += dt;
+    const spin = (keys.has("q") ? 1 : 0) - (keys.has("r") ? 1 : 0); if (spin && mode === "theo") { camYaw += spin * dt * 2; idleLook = 0; }
     if (mode === "theo") {
       if (idleLook > 1.1 && speed > 0.6) { const turn = Math.atan2(Math.sin(yaw + Math.PI - camYaw), Math.cos(yaw + Math.PI - camYaw)); if (Math.abs(turn) < 2.5) camYaw += turn * Math.min(1, dt * 0.95); camPitch += (0.2 - camPitch) * Math.min(1, dt * 0.5); }
       const k = 1 - Math.exp(-dt * 14); want.set(pos.x, pos.y + (seat ? 0.95 : 1.2), pos.z); eye.lerp(want, k); if (eye.distanceTo(want) > 3) eye.copy(want);
@@ -213,7 +217,7 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
     const dt = Math.min(0.05, raw); t += dt; clock.value = t;
     if (raw < 0.5) fps += (1 / raw - fps) * 0.05;
     // máy chậm thì hạ độ phân giải trước, không bỏ nhân vật
-    warm += raw; if (warm > 4) { slow = fps < 40 ? slow + raw : Math.max(0, slow - raw * 0.5); if (slow > 2.5 && ratio > 0.8) { ratio = Math.max(0.8, ratio - 0.25); slow = 0; warm = 2; resize(); } }
+    warm += raw; if (warm > 4) { slow = fps < 40 ? slow + raw : Math.max(0, slow - raw * 0.5); if (slow > 2.5 && ratio() > 0.76) { scale *= 0.85; slow = 0; warm = 2; resize(); } }
     tick(dt);
     campus.towers.visible = mode === "theo"; const top = mode === "toancanh", cam = top ? iso : third;
     ring.visible = arrow.visible = top; if (top) { const k = Math.max(1, isoShown / 34); ring.position.set(pos.x, pos.y + 0.06, pos.z); ring.scale.setScalar(k); arrow.position.set(pos.x, pos.y + 1.75 + 0.55 * k + 0.12 * Math.sin(t * 4), pos.z); arrow.scale.setScalar(k * 0.8); }
@@ -242,7 +246,7 @@ export async function createGame(host: HTMLElement, labels: HTMLElement, onView:
   return {
     stick: (x: number, y: number) => { stick.x = x; stick.y = y; },
     jump: doJump, act: () => action?.run(), run: () => { running = !running; }, mode: setMode, turn: () => { isoTurn++; }, center: () => pan.set(0, 0, 0), closeCard: () => { card = null; }, zoom,
-    quality: (q: Quality) => { quality = q; ratio = Math.min(devicePixelRatio, ratios[q]); warm = 0; resize(); },
+    quality: (q: Quality) => { quality = q; scale = 1; warm = 0; resize(); },
     // chỉ dùng khi chạy thử tự động
     debug: { skip: (sec: number) => { const a = performance.now(), n = Math.round(sec * 60); for (let i = 0; i < n; i++) { t += 1 / 60; tick(1 / 60); } return (performance.now() - a) / n; }, at: () => ({ x: pos.x, y: -pos.z, h: pos.y, yaw, speed, grounded, seat: !!seat, fps, dist: shownDist, ball: [ball.position.x, -ball.position.z], calls: renderer.info.render.calls, tris: renderer.info.render.triangles, people: people.all.length }), go: (x: number, y: number, a?: number, p?: number, d?: number) => { stand(); pos.set(x, physics.ground(x, -y, 1), -y); vel.set(0, 0, 0); if (a !== undefined) { camYaw = a; yaw = a + Math.PI; } if (p !== undefined) camPitch = p; if (d !== undefined) dist = shownDist = d; idleLook = 0; }, people, iso: (s: number, x = 0, y = 0) => { isoSize = isoShown = s; pan.set(x - pos.x, 0, -y - pos.z); }, clock: (m: number) => { people.minutes = m; } },
     dispose: () => {
