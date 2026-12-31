@@ -3,7 +3,7 @@
 // BẢN THỬ: trang xem nhân vật Super Chibi chuyển động, tách riêng khỏi game, trang chủ và Account.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { hairs, outfits, type Clip, type Stage, type View } from "./stage";
+import { hairs, outfits, type Clip, type Shape, type Stage, type View } from "./stage";
 import "./studio.css";
 
 const actions: [Clip, string][] = [["Idle", "Đứng yên"], ["Walking", "Đi bộ"], ["Running", "Chạy"], ["Jump", "Nhảy"], ["Talking", "Nói chuyện"]];
@@ -13,17 +13,19 @@ const skins = ["#FFD9C2", "#F1C7A5", "#D9A47C", "#A8714F"], hairColors = ["#5B3A
 export default function TestStudio() {
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), bar = useRef<HTMLInputElement>(null), clock = useRef<HTMLSpanElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [shape, setShape] = useState<Shape>("new");
   const [clip, setClip] = useState<Clip>("Idle"), [playing, setPlaying] = useState(true), [rate, setRate] = useState(1), [loop, setLoop] = useState(true);
   const [outfit, setOutfit] = useState(0), [hair, setHair] = useState(0), [skin, setSkin] = useState(skins[0]), [tone, setTone] = useState(hairColors[0]);
   const [spin, setSpin] = useState(false), [bones, setBones] = useState(false), [wires, setWires] = useState(false), [panel, setPanel] = useState(false);
 
   useEffect(() => {
-    let gone = false; document.body.classList.add("in-studio");
-    import("./stage").then(({ createStage }) => createStage(host.current!, (t, long) => {
+    let gone = false; setState("loading"); document.body.classList.add("in-studio");
+    import("./stage").then(({ createStage }) => createStage(host.current!, shape, (t, long) => {
       if (bar.current) { bar.current.max = String(long); bar.current.value = String(t); } if (clock.current) clock.current.textContent = `${t.toFixed(2)} / ${long.toFixed(2)} giây`;
-    }, () => setPlaying(false))).then((s) => { if (gone) return s.dispose(); stage.current = s; if (location.hash === "#thu") (window as unknown as { xem: Stage }).xem = s; setState("ready"); }).catch(() => !gone && setState("failed"));
+    }, () => setPlaying(false))).then((s) => { if (gone) return s.dispose(); stage.current = s; s.choose(clip); s.play(playing); s.speed(rate); s.repeat(loop); s.spin(spin); s.skeleton(bones); s.wires(wires); if (location.hash === "#thu") (window as unknown as { xem: Stage }).xem = s; setState("ready"); }).catch(() => !gone && setState("failed"));
     return () => { gone = true; document.body.classList.remove("in-studio"); stage.current?.dispose(); stage.current = null; };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shape]);
   useEffect(() => { stage.current?.wear(outfits[outfit], hairs[hair], skin, tone); }, [state, outfit, hair, skin, tone]);
 
   useEffect(() => { stage.current?.room(panel ? document.querySelector(".st-panel")!.getBoundingClientRect().right : 0); }, [state, panel]);
@@ -37,6 +39,10 @@ export default function TestStudio() {
     <div className="st">
       <div ref={host} className="st-host" />
       {state !== "ready" && <p className="st-wait" role="status">{state === "loading" ? "Đang tải nhân vật 3D…" : "Máy này chưa hiển thị được 3D. Bạn thử tải lại trang."}</p>}
+
+      <div className="st-shape" role="group" aria-label="Tỉ lệ cơ thể">
+        {([["now", "Tỉ lệ hiện tại"], ["new", "Tỉ lệ theo ảnh"]] as const).map(([v, name]) => <button key={v} type="button" aria-pressed={shape === v} onClick={() => setShape(v)}>{name}</button>)}
+      </div>
 
       <header className="st-top">
         <Link href="/nhan-vat" className="st-back" aria-label="Quay lại">‹</Link>
@@ -63,7 +69,7 @@ export default function TestStudio() {
           <h2>Màu tóc và màu da</h2>
           <div className="st-dots">{hairColors.map((c, i) => <button key={c} type="button" aria-label={`Màu tóc ${i + 1}`} aria-pressed={tone === c} style={{ background: c }} onClick={() => setTone(c)} />)}</div>
           <div className="st-dots">{skins.map((c, i) => <button key={c} type="button" aria-label={`Màu da ${i + 1}`} aria-pressed={skin === c} style={{ background: c }} onClick={() => setSkin(c)} />)}</div>
-          <p>Bản thử, chưa dùng trong game. <a href="/character-test/super-chibi-test.glb" download>Tải file .glb</a></p>
+          <p>Bản thử, chưa dùng trong game. <a href={shape === "new" ? "/character-test/ti-le-moi/super-chibi-test.glb" : "/character-test/super-chibi-test.glb"} download>Tải file .glb</a></p>
           <p>Model: <a href="https://sketchfab.com/3d-models/chibi-base-meshblender-26dc2e543fbd486cad313637eac07159" target="_blank" rel="noreferrer">Chibi Base Mesh</a> của Eswaran, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, đã chỉnh sửa.</p>
         </section>
       )}

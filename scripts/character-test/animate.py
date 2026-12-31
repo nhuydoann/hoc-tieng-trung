@@ -62,8 +62,8 @@ for name in M.CLIPS:
         keys = o.data.shape_keys; ka = bpy.data.actions.new(f"{name}_{o.name}"); ka.use_fake_user = True; ks = slot_of(keys, ka)
         for s in ("blink", "aa", "ee", "oo"): curve(keys, ka, ks, f'key_blocks["{s}"].value', 0, x, np.array([l[s] for l in looks]))
         track(keys, ka, ks, name)
-    info[name] = dict(seconds=round((n - 1) / M.FPS, 4), loop=M.CLIPS[name][2], speed=round({"Walking": M.speed("walk"), "Running": M.speed("run")}.get(name, 0), 4)); print(name, n, "khung, chân hụt %.1f mm" % (short * 1000), flush=True)
-info["Jump"].update(off=M.JUMP["off"], land=M.JUMP["land"]); info["Walking"].update(stance=M.GAIT["walk"]["stance"]); info["Running"].update(stance=M.GAIT["run"]["stance"])
+    info[name] = dict(seconds=round((n - 1) / M.FPS, 4), loop=M.CLIPS[name][2], speed=round(M.speed({"Walking": "walk", "Running": "run"}[name], rig, (n - 1) / M.FPS) if name in ("Walking", "Running") else 0, 4)); print(name, n, "khung, chân hụt %.1f mm" % (short * 1000), flush=True)
+info["Jump"].update(off=round(M.JUMP["off"] * rig.pace["Jump"], 4), land=round(M.JUMP["land"] * rig.pace["Jump"], 4)); info["Walking"].update(stance=M.GAIT["walk"]["stance"]); info["Running"].update(stance=M.GAIT["run"]["stance"])
 json.dump(lips, open(f"{dst}/face.json", "w")); json.dump(info, open(f"{dst}/clips.json", "w"), indent=1)
 for owner in [arm, *[o.data.shape_keys for o in faces]]: owner.animation_data.action = None
 

@@ -1,6 +1,6 @@
 // BẢN THỬ, chưa dùng trong game. Gắn các mảnh của Super Chibi vào bộ xương chi tiết hơn (cổ, ngực, cổ tay, ngón chân, tóc, váy, gấu áo)
 // và thêm mí mắt, miệng cử động. Kết quả là file trung gian để animate.py mở trong Blender.
-// Chạy: node scripts/build-character.mjs --manh /tmp/manh.bin && node scripts/character-test/rig.mjs /tmp/manh.bin /tmp/rig.glb
+// Chạy: node scripts/build-character.mjs --manh /tmp/manh.bin && node scripts/character-test/rig.mjs /tmp/manh.bin /tmp/rig.glb [--ti-le-moi]
 import { build } from "esbuild";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,6 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deserialize } from "node:v8";
 import { MeshoptSimplifier as S } from "meshoptimizer";
+import { proportion } from "./proportion.mjs";
 import { Document, NodeIO } from "@gltf-transform/core";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../.."), out = join(mkdtempSync(join(tmpdir(), "rig-")), "m.mjs");
@@ -20,7 +21,7 @@ const Z = (x, y) => faceZ(base.field, x, y);
 /* ---------- Xương ---------- */
 const side = (n, p, [x, y, z]) => [[n + "L", p.endsWith("*") ? p.slice(0, -1) + "L" : p, [x, y, z]], [n + "R", p.endsWith("*") ? p.slice(0, -1) + "R" : p, [-x, y, z]]];
 const ring = (n, count, y, r, d) => Array.from({ length: count }, (_, k) => { const a = (k / count) * Math.PI * 2; return [n + k, "hips", [Math.sin(a) * r, y, 0.06 + Math.cos(a) * d]]; });
-export const bones = [
+const original = [
   ["hips", null, [0, 0.62, 0.05]], ["spine", "hips", [0, 0.74, 0.06]], ["chest", "spine", [0, 0.93, 0.05]], ["neck", "chest", [0, 1.17, 0.03]], ["head", "neck", [0, 1.27, 0.03]],
   ...side("arm", "chest", [0.19, 1.13, -0.02]), ...side("fore", "arm*", [0.335, 0.88, -0.02]), ...side("hand", "fore*", [0.41, 0.75, -0.01]),
   ...side("leg", "hips", [0.14, 0.58, 0.05]), ...side("shin", "leg*", [0.175, 0.32, 0.045]), ...side("foot", "shin*", [0.2, 0.09, 0.03]), ...side("toe", "foot*", [0.21, 0.03, 0.14]),
@@ -28,6 +29,7 @@ export const bones = [
   ["tail1", "head", [0, 2.1, -0.6]], ["tail2", "tail1", [0, 1.9, -0.84]], ["tail3", "tail2", [0, 1.6, -0.85]], ...side("lock", "head", [0.5, 1.84, 0.21]),
   ...ring("skirt", 8, 0.66, 0.2, 0.15), ...ring("hem", 4, 0.8, 0.2, 0.15),
 ];
+const shape = process.argv.includes("--ti-le-moi") ? proportion(original) : null, bones = shape ? shape.bones : original;
 const id = Object.fromEntries(bones.map(([n], i) => [n, i]));
 function around(w, name, count, x, z, total) { const a = ((Math.atan2(x, z - 0.06) / (Math.PI * 2) + 1) % 1) * count, k = Math.floor(a), f = a - k; w[name + (k % count)] = total * (1 - f); w[name + ((k + 1) % count)] = total * f; }
 function weights(x, y, z, part, name) {
@@ -95,8 +97,9 @@ function put(name, list, shaped) {
         let v = map.get(o);
         if (v === undefined) {
           map.set(o, (v = P.length / 3)); const g = (a, c) => a[o * 3 + c];
-          for (let c = 0; c < 3; c++) { P.push(g(pos, c) * scale); N.push(g(m.normals, c)); Q.push(Math.round(lin(Math.max(0, Math.min(1, g(m.colors, c)))) * 65535)); if (shaped) T.forEach((t, k) => t.push((g(m.shapes[k], c) - g(pos, c)) * scale)); }
-          const w = Object.entries(weights(g(src, 0), g(src, 1), g(src, 2), m.part ?? "head", name)).filter(([, q]) => q > 0.002).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = w.reduce((a, b) => a + b[1], 0);
+          const w = Object.entries(weights(g(src, 0), g(src, 1), g(src, 2), m.part ?? "head", name)).filter(([, q]) => q > 0.002).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = w.reduce((a, b) => a + b[1], 0), part = w.map(([n, k]) => [n, k / sum]), three = (a) => [g(a, 0), g(a, 1), g(a, 2)], put3 = (a) => (shape ? shape.move(three(a), part) : three(a)), here = put3(pos), n = shape ? shape.lean(three(m.normals), part) : three(m.normals);
+          for (let c = 0; c < 3; c++) { P.push(here[c] * scale); N.push(n[c]); Q.push(Math.round(lin(Math.max(0, Math.min(1, g(m.colors, c)))) * 65535)); }
+          if (shaped) T.forEach((t, k) => t.push(...put3(m.shapes[k]).map((v, c) => (v - here[c]) * scale)));
           for (let k = 0; k < 4; k++) { J.push(w[k] ? id[w[k][0]] : 0); W.push(w[k] ? w[k][1] / sum : 0); }
         }
         I.push(v);
@@ -111,6 +114,8 @@ function put(name, list, shaped) {
 }
 // cạp quần và cạp váy nằm khuất dưới áo: thu vào trong một chút để không lòi ra khi gập hông
 for (const [name, list] of Object.entries(pieces)) if (list[0].slot === "bottom") for (const m of list) { m.positions = Array.from(m.positions); for (let i = 0; i < m.positions.length; i += 3) { const k = 0.032 * st(0.54, 0.62, m.spread[i + 1]); for (let c = 0; c < 3; c++) m.positions[i + c] -= m.normals[i + c] * k; } }
+// mép trên của bắp chân nằm khuất trong quần, váy: thu vào để không đâm qua váy lúc nhấc chân
+for (const m of pieces.skin_calf) { const p = Array.from(m.positions); for (let i = 0; i < p.length; i += 3) { const k = 0.07 * st(0.375, 0.42, m.spread[i + 1]); for (let c = 0; c < 3; c++) p[i + c] -= m.normals[i + c] * k; } m.positions = p; }
 for (const [name, list] of Object.entries(pieces)) if (!/^(face|eyes|closed)_/.test(name)) put(name, list.map((m) => ({ ...m, mat: m.slot })), false);
 put("face_f", faceParts(false), true); put("face_m", faceParts(true), true);
 writeFileSync(process.argv[3], await new NodeIO().writeBinary(doc)); console.log(bones.length, "xương", Object.keys(pieces).length, "mảnh");

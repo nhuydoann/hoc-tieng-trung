@@ -41,11 +41,11 @@ rt = {n: tree(rest, n) for n in used if "top" in n or "bottom" in n}
 def covered(inner, outer): return np.where(sign(rt[outer], rest[inner]) < -0.004)[0]  # điểm vốn được che kín lúc nghỉ
 pairs = {}
 for s, (top, bottom, shoes, hair) in SETS.items():
-    l = [("quần/váy lòi khỏi áo", bottom, top, 1)] + ([("đùi lòi khỏi váy", "skin_thigh", bottom, 1)] if "pleated" in bottom else [])
+    l = [("quần/váy lòi khỏi áo", bottom, top, 1)] + ([("chân lòi khỏi váy", "skin_calf", bottom, 1)] if "pleated" in bottom else [])
     l += [("tóc chìm vào áo", hair, top, -1), ("tay chìm vào áo", "skin_hand", top, -1), ("tay chìm vào quần/váy", "skin_hand", bottom, -1)]
     if "tshirt" in top: l.append(("cánh tay lòi khỏi áo", "skin_arm", top, 1))
     for what, a, b, way in l:
-        if (a, b) not in pairs: pairs[(a, b)] = (what, way, (lambda k: k[rest[a][k][:, 2] < 0.5 * 0.65] if a == "skin_thigh" else k)(covered(a, b)) if way > 0 else np.where(sign(rt[b], rest[a]) > 0.002)[0])
+        if (a, b) not in pairs: pairs[(a, b)] = (what, way, (lambda k: k if a == "skin_calf" else k)(covered(a, b)) if way > 0 else np.where(sign(rt[b], rest[a]) > 0.002)[0])
 print("lúc nghỉ đã che / đủ điểm:", {f"{a}>{b}": len(p[2]) for (a, b), p in pairs.items()}, flush=True)
 def edges(n): t = tris(n); return np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0)
 E = {n: edges(n) for n in ("skin_arm", "skin_calf", "top_hoodie", "m_bottom_trousers", "f_top_tshirt")}; length = lambda P, n: np.linalg.norm(P[n][E[n][:, 0]] - P[n][E[n][:, 1]], axis=1); L0 = {n: length(rest, n) for n in E}

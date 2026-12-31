@@ -2,9 +2,12 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import clips from "../../public/character-test/clips.json";
+import now from "../../public/character-test/clips.json";
+import next from "../../public/character-test/ti-le-moi/clips.json";
 
-export type Clip = keyof typeof clips;
+export type Clip = keyof typeof now;
+export type Shape = "now" | "new"; // tỉ lệ hiện tại hoặc tỉ lệ theo bảng số đo
+const files = { now: { url: "/character-test/super-chibi-test.glb", clips: now }, new: { url: "/character-test/ti-le-moi/super-chibi-test.glb", clips: next } };
 export type Outfit = { name: string; gender: "f" | "m"; top: string; bottom: string; shoes: string; topColor: string; bottomColor: string; shoesColor: string };
 export type Hair = { name: string; back: string; bangs: string };
 export const outfits: Outfit[] = [
@@ -23,8 +26,8 @@ export const views = { front: [0, 0.12], quarter: [Math.PI / 4, 0.16], side: [Ma
 export type View = keyof typeof views | "face" | "feet";
 export type Stage = Awaited<ReturnType<typeof createStage>>;
 
-export async function createStage(host: HTMLElement, onTime: (t: number, long: number) => void, onEnd: () => void) {
-  const gltf = await new GLTFLoader().loadAsync("/character-test/super-chibi-test.glb");
+export async function createStage(host: HTMLElement, shape: Shape, onTime: (t: number, long: number) => void, onEnd: () => void) {
+  const { url, clips } = files[shape], gltf = await new GLTFLoader().loadAsync(url);
   const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); host.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color("#eef1f4"); scene.fog = new THREE.Fog("#eef1f4", 6, 14);
   const sun = new THREE.DirectionalLight("#fff6ea", 2.1), rim = new THREE.DirectionalLight("#dfe9ff", 0.7); sun.position.set(1.8, 3.4, 2.6); rim.position.set(-2, 2, -3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.normalBias = 0.012; Object.assign(sun.shadow.camera, { left: -1.4, right: 1.4, top: 1.9, bottom: -1.2, near: 0.5, far: 8 });
@@ -50,13 +53,13 @@ export async function createStage(host: HTMLElement, onTime: (t: number, long: n
   function pose() { const a = actions.get(clip)!; a.time = Math.min(time, clips[clip].seconds - 1e-4); mixer.update(0); }
   function choose(c: Clip) { mixer.stopAllAction(); clip = c; time = 0; const a = actions.get(c)!; a.reset(); a.play(); pose(); onTime(0, clips[c].seconds); }
   function look(v: View, jump = false) {
-    const target = new THREE.Vector3(0, v === "face" ? 1.05 : v === "feet" ? 0.14 : 0.72, 0), fit = Math.max(1, 0.95 / camera.aspect), far = (v === "face" ? 2 : v === "feet" ? 1.35 : 4.9) * fit, [yaw, up] = v === "face" ? [0.35, 0.05] : v === "feet" ? [Math.PI / 2.4, 0.12] : views[v];
+    const target = new THREE.Vector3(0, v === "face" ? (shape === "new" ? 1.2 : 1.05) : v === "feet" ? 0.14 : 0.72, 0), fit = Math.max(1, 0.95 / camera.aspect), far = (v === "face" ? (shape === "new" ? 1.5 : 2) : v === "feet" ? 1.35 : 4.9) * fit, [yaw, up] = v === "face" ? [0.35, 0.05] : v === "feet" ? [Math.PI / 2.4, 0.12] : views[v];
     const at = new THREE.Vector3(Math.sin(yaw) * Math.cos(up), Math.sin(up), Math.cos(yaw) * Math.cos(up)).multiplyScalar(far).add(target); if (jump) { camera.position.copy(at); orbit.target.copy(target); orbit.update(); } else goal = { at, target };
   }
   function zoom(k: number) { goal = { target: orbit.target.clone(), at: camera.position.clone().sub(orbit.target).multiplyScalar(k).clampLength(orbit.minDistance, orbit.maxDistance).add(orbit.target) }; }
   function wear(o: Outfit, h: Hair, skin: string, hair: string) {
     const long = /hoodie|cardigan/.test(o.top), on = new Set(["skin_head", "skin_hand", `face_${o.gender}`, o.top, o.bottom, o.shoes, h.back, h.bangs]);
-    if (!long) on.add("skin_arm"); if (/tank/.test(o.top)) on.add("skin_torso"); if (!/trousers/.test(o.bottom)) on.add("skin_calf"); if (/pleated/.test(o.bottom)) on.add("skin_thigh");
+    if (!long) on.add("skin_arm"); if (/tank/.test(o.top)) on.add("skin_torso"); if (!/trousers/.test(o.bottom)) on.add("skin_calf"); // váy là khối kín nên không cần da đùi bên trong
     parts.forEach((p, n) => { p.visible = on.has(n); }); for (const [n, c] of [["skin", skin], ["hair", hair], ["top", o.topColor], ["bottom", o.bottomColor], ["shoes", o.shoesColor]]) paint.get(n)?.color.set(c);
   }
   const wires = (on: boolean) => paint.forEach((m) => { m.wireframe = on; });

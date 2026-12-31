@@ -35,14 +35,16 @@ LIMIT = {"hair": 0.4, "tail": 0.8, "lock": 0.38, "skirt": 0.7, "hem": 0.3}  # g�
 class Rig:
     def __init__(self, names, parents, rest):
         self.names, self.parents, self.rest = names, parents, {n: np.array(p) / S for n, p in rest.items()}
-        r = self.rest; self.thigh = {s: r["shin" + s] - r["leg" + s] for s in "LR"}; self.shin = {s: r["foot" + s] - r["shin" + s] for s in "LR"}
+        r = self.rest; long = np.linalg.norm(r["footL"] - r["legL"]) / 0.4945; self.tall = long > 1.2  # tall: bản tỉ lệ mới, chân dài hơn
+        self.grow = {"Idle": long, "Walking": long, "Running": long * (0.94 if self.tall else 1), "Jump": 1.3 if self.tall else 1, "Talking": long}; self.pace = {n: 1 if n in ("Idle", "Talking") else g ** 0.5 for n, g in self.grow.items()}; self.g = 1
+        h = 0.66 if self.tall else 1; self.way = {n: (w * h if n.startswith(("hair", "tail", "lock")) else w * v3(1.12, 1.5, 1.12) if self.tall and n.startswith("skirt") else w) for n, (w, _, _) in SPRING.items()}; self.thigh = {s: r["shin" + s] - r["leg" + s] for s in "LR"}; self.shin = {s: r["foot" + s] - r["shin" + s] for s in "LR"}
 
     def solve(self, pose):  # -> {xương: (R thế giới, vị trí)} trước khi thêm lò xo
         r, out = self.rest, {}
         for n in self.names:
             p = self.parents[n]
             if n[:-1] in ("leg", "shin", "foot", "toe") or n in SPRING: continue
-            local = euler(pose.get(n, (0, 0, 0))); move = np.array(pose.get("@" + n, (0, 0, 0)), float)
+            local = euler(pose.get(n, (0, 0, 0))); move = np.array(pose.get("@" + n, (0, 0, 0)), float) * ((0.7 if self.tall else 1, self.g, self.g) if n == "hips" else 1)
             if p is None: out[n] = (local, r[n] + move)
             else: P = out[p]; out[n] = (P[0] @ local, P[1] + P[0] @ (r[n] - r[p] + move))
         for s in "LR":
@@ -58,14 +60,17 @@ class Rig:
         return out
 
     def ankle(self, s, f):
-        k = 1 if s == "L" else -1; A = self.rest["foot" + s]; pitch = f.get("pitch", 0); pivot = v3(A[0], 0, 0.15 if pitch > 0 else -0.07); R = ry(f.get("yaw", 0)) @ rx(pitch)
-        return pivot + R @ (A - pivot) + v3(k * f.get("x", 0.2) - A[0], f.get("lift", 0), f.get("z", 0)), R
+        k = 1 if s == "L" else -1; A = self.rest["foot" + s]; pitch = f.get("pitch", 0); pivot = v3(A[0], 0, 0.15 if pitch > 0 else -0.07); wide = f.get("x", 0.2)
+        if self.tall: pivot[2] = 0.168 if pitch > 0 else -0.085; wide = A[0] * k * (wide / 0.2) ** 0.4
+        R = ry(f.get("yaw", 0)) @ rx(pitch)
+        return pivot + R @ (A - pivot) + v3(k * wide - A[0], f.get("lift", 0) * self.g, f.get("z", 0) * self.g), R
 
     def follow(self, frames, loop, wind=0.0, rounds=3):  # chạy lò xo; động tác lặp thì chạy vài vòng rồi lấy vòng cuối cho liền mạch
         seq = (frames * rounds) if loop else [frames[0]] * 60 + frames; state = {}; order = list(SPRING); result = []; sub = 6; dt = 1 / FPS / sub
         for F in seq:
             out = dict(F)
-            for n, (way, k, c) in SPRING.items():
+            for n, (_, k, c) in SPRING.items():
+                way = self.way[n]
                 p = self.parents[n]; Rp, Pp = out[p]; at = Pp + Rp @ (self.rest[n] - self.rest[p]); goal = at + Rp @ way; L = np.linalg.norm(way)
                 x, v, g0, a0 = state.get(n, (goal, v3(0, 0, 0), goal, at))
                 for i in range(1, sub + 1):
@@ -76,18 +81,19 @@ class Rig:
                 if n.startswith(("skirt", "hem")): x = self.clear(out, n, at, x, L)
                 if n.startswith("hair"):  # tóc sau không chui vào gáy
                     q = Rp.T @ (x - at); q[2] = min(q[2], way[2] + 0.02); x = at + Rp @ (unit(q) * L); cR, cP = out["chest"]; q = cR.T @ (x - cP) + self.rest["chest"]
-                    if q[1] < 1.22 and q[2] > -0.35: q[2] = -0.35; x = at + unit(cR @ (q - self.rest["chest"]) + cP - at) * L
+                    top, back = (1.6, -0.26) if self.tall else (1.22, -0.35)
+                    if q[1] < top and q[2] > back: q[2] = back; x = at + unit(cR @ (q - self.rest["chest"]) + cP - at) * L
                 state[n] = (x, v, goal, at); out[n] = (turn(Rp @ way, x - at) @ Rp, at)
             result.append(out)
         return result[-len(frames):]
 
     def clear(self, out, n, at, x, L):  # đẩy váy và gấu áo ra khỏi đùi
-        push = unit(out["hips"][0] @ (SPRING[n][0] * v3(1, 0, 1))); wide = (0.15, 0.175, 0.19) if n.startswith("skirt") else (0.16, 0.19, 0.2)
+        fat = (1.4 if n.startswith("skirt") else 1.15) if self.tall else 1; push = unit(out["hips"][0] @ (SPRING[n][0] * v3(1, 0, 1))); wide = (0.15, 0.175, 0.19) if n.startswith("skirt") else (0.16, 0.19, 0.2)
         for _ in range(14):
             deep = 0
             for s in "LR":
                 a, b = out["leg" + s][1], out["shin" + s][1]; ab = b - a
-                for f, rad in zip((0.35, 0.7, 1.0), wide): q = at + (x - at) * f; t = min(1.05, max(0, (q - a) @ ab / (ab @ ab))); deep = max(deep, rad - np.linalg.norm(q - a - ab * t))
+                for f, rad in zip((0.35, 0.7, 1.0), wide): q = at + (x - at) * f; t = min(1.05, max(0, (q - a) @ ab / (ab @ ab))); deep = max(deep, rad * fat - np.linalg.norm(q - a - ab * t))
             if deep <= 0.001: break
             x = at + unit(x + push * deep * 0.8 - at) * L
         return x
@@ -103,7 +109,7 @@ def idle(t, T=5.0):
         "footL": dict(x=0.17, yaw=0.12), "footR": dict(x=0.17, yaw=-0.12), "face": face(blink=blink(t, 1.15, 3.35, 3.65))}
 
 GAIT = {"walk": dict(T=0.8, stance=0.62, travel=0.4), "run": dict(T=0.5, stance=0.38, travel=0.46)}
-def speed(g): g = GAIT[g]; return g["travel"] * S / (g["stance"] * g["T"])
+def speed(g, rig, seconds): return GAIT[g]["travel"] * rig.g * S / (GAIT[g]["stance"] * seconds)
 
 def step(p, g, run):  # một bàn chân trong một chu kỳ, p = 0 lúc chạm đất
     p %= 1; st, tr = g["stance"], g["travel"]
@@ -152,6 +158,6 @@ def talk(t, T=4.5):
 
 CLIPS = {"Idle": (idle, 5.0, True, 0), "Walking": (walk, GAIT["walk"]["T"], True, 2.0), "Running": (run, GAIT["run"]["T"], True, 7.0), "Jump": (jump, JUMP["T"], False, 0), "Talking": (talk, 4.5, True, 0)}
 def bake(rig, name):
-    f, T, loop, wind = CLIPS[name]; n = round(T * FPS); poses = [f(i / FPS) for i in range(n)]; rig.short = 0; frames = rig.follow([rig.solve(p) for p in poses], loop, wind, 8 if n < 60 else 2)
+    f, T, loop, wind = CLIPS[name]; k = rig.pace[name]; rig.g = rig.grow[name]; n = round(T * k * FPS); poses = [f(i * T / n) for i in range(n)]; rig.short = 0; frames = rig.follow([rig.solve(p) for p in poses], loop, wind, 8 if n < 60 else 2)
     if loop: frames.append(frames[0]); poses.append(poses[0])
     return frames, [p["face"] for p in poses], rig.short * S
