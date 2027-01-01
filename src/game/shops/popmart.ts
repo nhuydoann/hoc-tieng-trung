@@ -33,7 +33,7 @@ export function buildPopmart(): Interior {
   const SERIES = [["#e0393e", "#ffe3c2"], ["#3f8fd6", "#fff1b8"], ["#f29ab5", "#fffaf0"], ["#3fae8f", "#ffe08a"], ["#8f74d8", "#ffd6e6"], ["#f2a12e", "#fff6e0"]] as const;
 
   k.shell(b, C, ["#cdbfae", "#f1e7d8"], 0.8, "#fbeadf", RED, WHITE);
-  for (let x = -16.8; x < -7; x += 2.4) for (const z of [7.4, 10.4, 13.4]) { if (x - z > -16.9) continue; // ngoài góc vát k.ring(x, C - 0.06, z, 0.42, 0.035, YELLOW); k.tube(x, C - 0.05, z, 0.4, 0.4, 0.03, "#fff3d6", 24, "glow"); }
+  for (let x = -16.8; x < -7; x += 2.4) for (const z of [7.4, 10.4, 13.4]) { if (x - z > -16.9) continue; k.ring(x, C - 0.06, z, 0.42, 0.035, YELLOW); k.tube(x, C - 0.05, z, 0.4, 0.4, 0.03, "#fff3d6", 24, "glow"); }
 
   // Hộp mù: hộp giấy có ô cửa sổ và hình bé đồ chơi
   const blind = (x: number, y: number, z: number, n: [number, number], series: number, s = 1) => {
