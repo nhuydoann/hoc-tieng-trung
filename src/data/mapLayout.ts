@@ -85,7 +85,7 @@ export const stalls = [
 export const exit6 = { body: [13, 57, 25, 63], stairs: [11, 57.5, 13, 62.5] };
 export const rainbow = { rect: [-6, 57, 6, 65], colors: ["#7d3f98", "#2a72c8", "#2fa35b", "#f6c51f", "#f08a24", "#df2f2a"], text: "IEPIAT" }; // tây → đông, đọc xuôi khi quay mặt về nam
 export const gate = { z: 49.25, depth: 1.5, postL: [-6, -4.6], postR: [4.6, 6], h: 7, clear: 4.5 };
-export const spawn = { x: 9, z: 60, face: [-0.67, -0.74] as P };
+export const spawn = { x: 8.6, z: 65.4, face: [-0.67, -0.74] as P };
 export const bounds = { x1: -34, x2: 34, z1: -31, z2: 72 };
 
 export const poles = [ // vàng = Hanzhong, xanh ngọc = Emei; số lấy từ ảnh
