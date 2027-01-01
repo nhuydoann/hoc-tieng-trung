@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import Zh from "../../components/zh";
+import Trouble from "./ui/Trouble";
 import s from "./game.module.css";
 
 // Chỉ tải phần 3D khi người chơi bấm vào phố, các trang khác không bị nặng
@@ -24,7 +25,7 @@ export default function GameEntry() {
           <span lang="zh-TW">開始</span> Vào phố
         </button>
       </div>
-      {playing && <GameCanvas onExit={() => setPlaying(false)} />}
+      {playing && <Trouble onExit={() => setPlaying(false)}><GameCanvas onExit={() => setPlaying(false)} /></Trouble>}
     </>
   );
 }

@@ -18,3 +18,6 @@
   .place { top: calc(66px + env(safe-area-inset-top)); }
   .hint { left: auto; right: 16px; transform: none; max-width: 44vw; }
 }
+.trouble { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 24px; text-align: center; touch-action: auto; user-select: text; -webkit-user-select: text; }
+.trouble p { max-width: 520px; margin: 0 0 12px; }
+.detail { font-size: 13px; opacity: .7; overflow-wrap: anywhere; }
