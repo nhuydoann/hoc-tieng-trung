@@ -1,6 +1,6 @@
 // Va chạm: nhân vật là một hình tròn, tường là các cạnh của mặt bằng trong mapLayout.ts.
 import { rooms } from "../../data/interiors";
-import { bollards, bounds, buildings, exit6, gate, pillars, poles, trees, type P } from "../../data/mapLayout";
+import { bollards, bounds, buildings, exit6, gate, pillars, poles, stalls, trees, type P } from "../../data/mapLayout";
 
 export const RADIUS = 0.3;
 const rect = (r: readonly number[]): P[] => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
@@ -34,7 +34,7 @@ const walls = [
   ...buildings.filter((b) => !(b.id in rooms)).map((b) => b.poly),
   ...shops.flatMap((b) => thin(b.poly, b.door!)),
   ...Object.values(rooms).flatMap((r) => Object.values(r.pieces).filter((p) => p.h > 2).map((p) => rect(p.rect))),
-  rect(exit6.body), rect(exit6.stairs),
+  rect(exit6.body), rect(exit6.stairs), ...stalls.map((s) => rect(s.rect)),
   rect([gate.postL[0], z1, gate.postL[1], z2]), rect([gate.postR[0], z1, gate.postR[1], z2]),
 ];
 // Đồ đạc thấp chặn nhân vật nhưng không chặn camera

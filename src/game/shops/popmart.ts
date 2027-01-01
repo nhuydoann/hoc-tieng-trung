@@ -6,12 +6,12 @@ import { buildings } from "../../data/mapLayout";
 import { FONT, seeded } from "../world/paint";
 import { Kit, type Interior } from "./kit";
 
-type Kind = "bear" | "cat" | "bunny" | "sprout" | "boba";
-const KINDS: Kind[] = ["bear", "cat", "bunny", "sprout", "boba"];
-const COATS = ["#f6b8c8", "#9ed8cf", "#ffd76b", "#b9a4ea", "#f7f1e6", "#8cc4f0", "#f5a26a"];
+export type Kind = "bear" | "cat" | "bunny" | "sprout" | "boba";
+export const KINDS: Kind[] = ["bear", "cat", "bunny", "sprout", "boba"];
+export const COATS = ["#f6b8c8", "#9ed8cf", "#ffd76b", "#b9a4ea", "#f7f1e6", "#8cc4f0", "#f5a26a"];
 
 // Một bé đồ chơi cao khoảng 1.75 × s mét, mặt quay theo hướng face (radian)
-function toy(k: Kit, x: number, y: number, z: number, s: number, kind: Kind, coat: string, shirt: string, face: number, seg = 10) {
+export function toy(k: Kit, x: number, y: number, z: number, s: number, kind: Kind, coat: string, shirt: string, face: number, seg = 10) {
   const tiny = s < 0.25, limb = tiny ? 6 : seg; // bé xíu trên kệ thì làm đơn giản
   const fx = Math.sin(face), fz = Math.cos(face), at = (r: number, f: number): [number, number] => [x + (fz * r + fx * f) * s, z + (-fx * r + fz * f) * s];
   const ball = (r: number, h: number, f: number, size: number, c: string, flat = 1, g = seg) => { const [a, b] = at(r, f); k.ball(a, y + h * s, b, size * s, c, flat, g); };

@@ -11,9 +11,12 @@ import { playerAt } from "../player/Player";
 import { signboard } from "../world/facade/draw";
 import { glow, painted } from "../world/paint";
 import type { Interior as InteriorParts } from "./kit";
+import { buildNet } from "./net";
 import { buildPopmart } from "./popmart";
 import { buildSeven } from "./seven";
+import Stalls from "./Stalls";
 import { buildTiantianli, POTS } from "./tiantianli";
+import { buildWatsons } from "./watsons";
 import { buildXingfutang, WOK } from "./xingfutang";
 
 const SEE = 42; // xa hơn mức này (mét) thì không vẽ bên trong quán
@@ -145,6 +148,9 @@ export default function Shops() {
       <Interior id="seven" build={buildSeven} />
       <Interior id="popmart" build={buildPopmart} />
       <Interior id="tiantianli" build={buildTiantianli} />
+      <Interior id="net" build={buildNet} />
+      <Interior id="watsons" build={buildWatsons} />
+      <Stalls />
       <Steam {...WOK} />
       {POTS.map((p) => <Steam key={p.z} {...p} />)}
     </>

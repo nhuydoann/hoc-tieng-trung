@@ -62,6 +62,40 @@ export const rooms: Record<string, Room> = {
       tableD: { rect: [-23.9, -13.4, -22.7, -12.65], h: 0.75 },
     },
   },
+  net: {
+    ceiling: 3.3, zh: "NET", py: "fúshìdiàn", vi: "Cửa hàng quần áo",
+    pieces: {
+      wallRail: { rect: [7.3, 27.14, 12.5, 27.6], h: 2.2 }, // giá treo sát tường
+      rackA: { rect: [8.4, 28.9, 9.05, 30.6], h: 1.45 }, // giá treo giữa quán
+      rackB: { rect: [10.6, 28.9, 11.25, 30.6], h: 1.45 },
+      table: { rect: [8.3, 32.7, 10.3, 33.7], h: 0.8 }, // bàn quần áo gấp
+      shoes: { rect: [7.3, 35.45, 11.3, 35.86], h: 1.8 }, // kệ giày
+      mirror: { rect: [11.6, 35.66, 12.35, 35.86], h: 1.95 }, // gương toàn thân
+      fitting: { rect: [12.7, 34.1, 15.86, 35.86], h: 2.3 }, // phòng thử đồ
+      counter: { rect: [13.2, 29.4, 13.9, 32.4], h: 1.0 }, // quầy tính tiền
+      gateN: { rect: [13.9, 29.4, 15.4, 29.5], h: 0.95 },
+      gateS: { rect: [13.9, 32.3, 15.4, 32.4], h: 0.95 },
+      back: { rect: [15.4, 29.4, 15.86, 32.4], h: 1.0 },
+      dummyA: { rect: [6.55, 28.0, 7.0, 28.45], h: 1.8 }, // ma-nơ-canh
+      dummyB: { rect: [6.55, 34.5, 7.0, 34.95], h: 1.8 },
+    },
+  },
+  watsons: {
+    ceiling: 3.3, zh: "屈臣氏", py: "Qūchénshì", vi: "Mỹ phẩm và thuốc",
+    pieces: {
+      skin: { rect: [7.3, 18.14, 14.4, 18.55], h: 2.0 }, // kệ dưỡng da
+      hair: { rect: [7.3, 26.45, 14.4, 26.86], h: 2.0 }, // kệ dầu gội, sữa tắm
+      shelfA: { rect: [8.7, 19.85, 12.1, 20.65], h: 1.6 }, // kệ giữa quán
+      shelfB: { rect: [8.7, 24.35, 12.1, 25.15], h: 1.6 },
+      promo: { rect: [9.6, 22.0, 10.9, 23.0], h: 0.8 }, // bàn hàng giảm giá
+      makeup: { rect: [6.2, 18.9, 6.8, 20.9], h: 1.1 }, // quầy trang điểm
+      baskets: { rect: [6.3, 24.2, 6.75, 24.75], h: 0.6 }, // giỏ mua hàng
+      counter: { rect: [13.9, 20.5, 14.6, 24.5], h: 1.0 }, // quầy thuốc và tính tiền
+      gateN: { rect: [14.6, 20.5, 15.45, 20.6], h: 0.95 },
+      gateS: { rect: [14.6, 24.4, 15.45, 24.5], h: 0.95 },
+      back: { rect: [15.45, 20.5, 15.86, 24.5], h: 2.0 }, // tủ thuốc
+    },
+  },
 };
 
 // Ghế đẩu: mỗi bàn bốn cái, hai bên bàn
