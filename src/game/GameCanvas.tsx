@@ -7,8 +7,11 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { attach } from "./input";
 import Player, { playerAt } from "./player/Player";
 import Joystick from "./ui/Joystick";
+import Moves from "./ui/Moves";
 import { placeAt, type Place } from "./ui/places";
 import Shops from "./shops/Shops";
+import Finder from "./words/Finder";
+import WordLayer from "./words/WordLayer";
 import World from "./world/World";
 import s from "./game.module.css";
 
@@ -33,6 +36,7 @@ export default function GameCanvas({ onExit }: { onExit: () => void }) {
   const [fps, setFps] = useState(0);
   const [place, setPlace] = useState<Place>(placeAt(playerAt.x, playerAt.z));
   const [hint, setHint] = useState(true);
+  const [word, setWord] = useState<string | null>(null);
   const done = useCallback(() => setReady(true), []);
 
   useEffect(() => {
@@ -56,15 +60,18 @@ export default function GameCanvas({ onExit }: { onExit: () => void }) {
           <World />
           <Shops />
           <Player onReady={done} />
+          <Finder onOpen={setWord} />
           <Report onPlace={setPlace} onFps={setFps} />
         </Suspense>
       </Canvas>
+      <WordLayer open={word} setOpen={setWord} />
       {!ready && <p className={s.loading}>Đang mở phố…</p>}
       <button data-ui className={s.button} onClick={onExit}><span lang="zh-TW">離開</span> Thoát</button>
       {ready && <div className={s.place} aria-live="polite"><b lang="zh-TW">{place.zh}</b><span>{place.py} · {place.vi}</span></div>}
       {ready && <div className={s.fps}>{fps} hình/giây</div>}
-      {ready && hint && <p className={s.hint}>Gạt nút tròn để đi. Kéo một ngón để nhìn quanh, chụm hai ngón để lại gần hoặc ra xa.</p>}
+      {ready && hint && !word && <p className={s.hint}>Gạt nút tròn để đi, kéo một ngón để nhìn quanh. Lại gần món đồ, chạm vào chấm tròn để học từ. Bàn phím: Shift chạy, phím cách nhảy, E mở thẻ.</p>}
       <Joystick />
+      <Moves />
     </div>
   );
 }

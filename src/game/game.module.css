@@ -11,12 +11,16 @@
 .place { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 8px 20px; border-radius: 18px; background: rgba(20, 16, 40, .72); text-align: center; pointer-events: none; white-space: nowrap; }
 .place b { display: block; font-size: 24px; line-height: 1.25; }
 .place span { font-size: 14px; }
-.hint { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); margin: 0; padding: 12px 18px; max-width: 270px; border-radius: 16px; background: rgba(20, 16, 40, .72); font-size: 15px; line-height: 1.45; pointer-events: none; }
+.hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; margin: 0; padding: 12px 18px; width: min(420px, calc(100vw - 400px)); border-radius: 16px; background: rgba(20, 16, 40, .72); font-size: 15px; line-height: 1.45; pointer-events: none; }
 .stick { position: absolute; z-index: 2; left: calc(28px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; background: rgba(255, 255, 255, .16); border: 2px solid rgba(255, 255, 255, .5); touch-action: none; }
 .knob { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .88); pointer-events: none; }
+.moves { position: absolute; z-index: 2; right: calc(24px + env(safe-area-inset-right)); bottom: calc(32px + env(safe-area-inset-bottom)); display: flex; gap: 14px; pointer-events: none; }
+.move { width: 76px; height: 76px; padding: 0; border: 2px solid rgba(255, 255, 255, .6); border-radius: 50%; background: rgba(20, 16, 40, .6); color: #fff; font: inherit; font-size: 13px; line-height: 1.25; cursor: pointer; pointer-events: auto; touch-action: none; }
+.move b { display: block; font-size: 24px; line-height: 1.1; }
+.move:active, .move[aria-pressed="true"] { background: #ffd24a; border-color: #fff; color: #2b1d00; }
 @media (max-width: 700px) {
   .place { top: calc(66px + env(safe-area-inset-top)); }
-  .hint { max-width: 46vw; font-size: 14px; }
+  .hint { width: calc(100vw - 40px); bottom: calc(176px + env(safe-area-inset-bottom)); font-size: 14px; }
 }
 .trouble { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 24px; text-align: center; touch-action: auto; user-select: text; -webkit-user-select: text; }
 .trouble p { max-width: 520px; margin: 0 0 12px; }
