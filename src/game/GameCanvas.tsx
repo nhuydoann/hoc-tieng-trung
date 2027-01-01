@@ -3,7 +3,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { file } from "./assets";
 import { attach, input, resetInput } from "./input";
 import People from "./people/People";
@@ -33,20 +33,30 @@ function Report({ onPlace, onFps }: { onPlace: (p: Place) => void; onFps: (n: nu
   return null;
 }
 
-// Khi game bị gỡ ra: trả lại bộ nhớ của card đồ họa (hình khối, màu, ảnh dán, khung xương) và quên các model đã tải
+// Khi game bị gỡ ra: trả lại bộ nhớ (hình khối, màu, ảnh dán, khung xương) và quên các model đã tải.
+// Chờ một chút rồi mới dọn: nếu game được mở lại ngay (hoặc React StrictMode gỡ thử lúc viết code) thì thôi.
+let alive = 0;
 function Cleaner() {
   const scene = useThree((s) => s.scene);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    alive++;
     const models = [file("player.glb"), file("people.glb")];
     return () => {
-      const done = new Set<unknown>();
-      const free = (x: unknown) => { const d = x as { dispose?: () => void } | null; if (d && !done.has(d)) { done.add(d); d.dispose?.(); } };
+      alive--;
+      const geometries = new Set<THREE.BufferGeometry>(), rest = new Set<{ dispose: () => void }>(), pictures = new Set<THREE.Texture>();
       scene.traverse((o) => {
         const m = o as THREE.SkinnedMesh;
-        free(m.geometry); free(m.skeleton);
-        for (const k of [m.material].flat()) { if (!k) continue; for (const v of Object.values(k)) if (v instanceof THREE.Texture) free(v); free(k); }
+        if (m.geometry) geometries.add(m.geometry);
+        if (m.skeleton) rest.add(m.skeleton);
+        for (const k of [m.material].flat()) { if (!k) continue; rest.add(k); for (const v of Object.values(k)) if (v instanceof THREE.Texture) pictures.add(v); }
       });
-      for (const path of models) useGLTF.clear(path);
+      setTimeout(() => {
+        if (alive > 0) return;
+        for (const g of geometries) { g.dispose(); for (const name of Object.keys(g.attributes)) g.deleteAttribute(name); g.setIndex(null); }
+        for (const r of rest) r.dispose();
+        for (const t of pictures) { t.dispose(); if (t.image instanceof HTMLCanvasElement) t.image.width = t.image.height = 0; } // ảnh vẽ bằng code chiếm nhiều bộ nhớ nhất
+        for (const path of models) useGLTF.clear(path);
+      }, 400);
     };
   }, [scene]);
   return null;
@@ -93,13 +103,13 @@ export default function GameCanvas({ box, cover, active, onExit }: { box: string
       >
         {/* Máy yếu thì tự giảm độ nét để vẫn mượt */}
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} flipflops={2} onFallback={() => setDpr(1)} />
+        <Cleaner />
         <Suspense fallback={null}>
           <World />
           <Shops />
           <Player onReady={done} />
           <People onLost={endTalk} />
           <Finder onOpen={setWord} onTalk={talkTo} onNear={setNear} />
-          <Cleaner />
           <Report onPlace={setPlace} onFps={setFps} />
         </Suspense>
       </Canvas>
