@@ -3,9 +3,9 @@ import * as THREE from "three";
 import { rooms } from "../../data/interiors";
 import { buildings } from "../../data/mapLayout";
 import { seeded } from "../world/paint";
-import { Kit } from "./kit";
+import { Kit, type Interior } from "./kit";
 
-export function buildSeven() {
+export function buildSeven(): Interior {
   const k = new Kit(), { ceiling: C, pieces: p } = rooms.seven, b = buildings.find((x) => x.id === "seven")!, r = seeded(71);
   const pick = (list: string[]) => list[Math.floor(r() * list.length)];
   const BRIGHT = ["#e2503f", "#f2b134", "#3fae8f", "#3b78c9", "#f48fb5", "#8c66d6", "#f4efe6", "#ef7d2d", "#7cbf4b"];
@@ -58,24 +58,26 @@ export function buildSeven() {
   }
 
   // Kệ hàng hai mặt
+  const see: Interior["see"] = [];
   for (const [id, sign, kind] of [["shelfA", "零食", 0], ["shelfB", "泡麵．日用品", 1]] as const) {
-    const [x1, z1, x2, z2] = p[id].rect, H = p[id].h, mx = (x1 + x2) / 2;
-    k.slab([x1, z1, x2, z2], 0, 0.16, "#d3d6da"); k.slab([mx - 0.025, z1, mx + 0.025, z2], 0.16, H, PALE);
-    for (const z of [z1, z2 - 0.04]) k.slab([x1 + 0.06, z, x2 - 0.06, z + 0.04], 0.1, H, PALE);
+    const [x1, z1, x2, z2] = p[id].rect, H = p[id].h, mx = (x1 + x2) / 2, s0 = new Kit();
+    s0.slab([x1, z1, x2, z2], 0, 0.16, "#d3d6da"); s0.slab([mx - 0.025, z1, mx + 0.025, z2], 0.16, H, PALE);
+    for (const z of [z1, z2 - 0.04]) s0.slab([x1 + 0.06, z, x2 - 0.06, z + 0.04], 0.1, H, PALE);
     for (const s of [-1, 1]) for (let j = 0; j < 4; j++) {
-      const y = 0.18 + j * 0.41, d = 0.4 - j * 0.035; k.box(mx + (s * (d + 0.02)) / 2 + s * 0.02, y - 0.025, (z1 + z2) / 2, d, 0.025, z2 - z1 - 0.08, "#ffffff");
-      k.box(mx + s * (d + 0.045), y - 0.055, (z1 + z2) / 2, 0.012, 0.06, z2 - z1 - 0.08, kind ? "#f08a2c" : "#e2503f");
+      const y = 0.18 + j * 0.41, d = 0.4 - j * 0.035; s0.box(mx + (s * (d + 0.02)) / 2 + s * 0.02, y - 0.025, (z1 + z2) / 2, d, 0.025, z2 - z1 - 0.08, "#ffffff");
+      s0.box(mx + s * (d + 0.045), y - 0.055, (z1 + z2) / 2, 0.012, 0.06, z2 - z1 - 0.08, kind ? "#f08a2c" : "#e2503f");
       for (let z = z1 + 0.16; z < z2 - 0.12; ) {
         const color = pick(BRIGHT), n = 2 + Math.floor(r() * 2), x = mx + s * (d - 0.07), bowl = kind === 1 && j < 2, bag = kind === 0 && j % 2 === 0;
         for (let c = 0; c < n && z < z2 - 0.12; c++) {
-          if (bowl) { k.tube(x, y, z, 0.085, 0.062, 0.1, color, 12); k.tube(x, y + 0.1, z, 0.088, 0.088, 0.012, "#fff6e0", 12); z += 0.2; }
-          else if (bag) { k.add(pillow(0.17, 0.23), color, [x, y + 0.125, z], [0, (s * Math.PI) / 2, 0]); k.box(x + s * 0.045, y + 0.08, z, 0.004, 0.07, 0.1, "#fff6e0"); z += 0.19; }
-          else { const h = 0.13 + r() * 0.1; k.box(x, y, z, 0.13, h, 0.12, color); k.box(x + s * 0.066, y + h * 0.3, z, 0.004, h * 0.35, 0.09, "#fff6e0"); z += 0.145; }
+          if (bowl) { s0.tube(x, y, z, 0.085, 0.062, 0.1, color, 12); s0.tube(x, y + 0.1, z, 0.088, 0.088, 0.012, "#fff6e0", 12); z += 0.2; }
+          else if (bag) { s0.add(pillow(0.17, 0.23), color, [x, y + 0.125, z], [0, (s * Math.PI) / 2, 0]); s0.box(x + s * 0.045, y + 0.08, z, 0.004, 0.07, 0.1, "#fff6e0"); z += 0.19; }
+          else { const h = 0.13 + r() * 0.1; s0.box(x, y, z, 0.13, h, 0.12, color); s0.box(x + s * 0.066, y + h * 0.3, z, 0.004, h * 0.35, 0.09, "#fff6e0"); z += 0.145; }
         }
         z += 0.03;
       }
     }
-    k.hang(sign, [mx, 2.45, z2 - 0.3], [0, 1], 1.25, 0.34, GREEN, "#ffffff", C);
+    s0.hang(sign, [mx, 2.45, z2 - 0.3], [0, 1], 1.25, 0.34, GREEN, "#ffffff", C);
+    see.push({ rect: p[id].rect, built: s0.finish(512) });
   }
 
   // Quầy tính tiền
@@ -138,7 +140,7 @@ export function buildSeven() {
   k.hang("營業中", [24.2, 2.0, -5.35], [0, 1], 0.7, 0.28, "#fff6df", "#c0301c", 2.6);
   // Giỏ mua hàng cạnh cửa
   for (let i = 0; i < 4; i++) { k.box(24.6, 0.02 + i * 0.07, -5.75, 0.42, 0.2, 0.3, "#3fae8f", { r: 0.03 }); } k.box(24.6, 0.27, -5.75, 0.36, 0.17, 0.24, "#2a7c66");
-  return k.finish(1024);
+  return { base: k.finish(1024), see };
 }
 
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);

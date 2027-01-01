@@ -5,35 +5,75 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { looks } from "../../data/facades";
+import { rooms } from "../../data/interiors";
 import { buildings, type Building } from "../../data/mapLayout";
 import { playerAt } from "../player/Player";
 import { signboard } from "../world/facade/draw";
 import { glow, painted } from "../world/paint";
-import type { Built } from "./kit";
+import type { Interior as InteriorParts } from "./kit";
 import { buildSeven } from "./seven";
 import { buildXingfutang, WOK } from "./xingfutang";
 
 const SEE = 42; // xa hơn mức này (mét) thì không vẽ đồ bên trong, cho nhẹ máy
 
-function Interior({ id, build }: { id: string; build: () => Built }) {
+// Đoạn thẳng từ nhân vật tới camera có đi qua chỗ đặt kệ không
+function covers([x1, z1, x2, z2]: readonly number[], ax: number, az: number, bx: number, bz: number) {
+  const g = 0.45, dx = bx - ax, dz = bz - az;
+  let t0 = 0, t1 = 1;
+  for (const [p, d, lo, hi] of [[ax, dx, x1 - g, x2 + g], [az, dz, z1 - g, z2 + g]]) {
+    if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; }
+    const a = (lo - p) / d, b = (hi - p) / d;
+    t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+  }
+  return t0 < t1 && t1 > 0.02;
+}
+
+// Kệ giữa quán: tự mờ đi khi che mất nhân vật
+function Shelf({ rect, built }: InteriorParts["see"][number]) {
+  const fade = useRef(1);
+  const m = useMemo(() => ({
+    matte: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }),
+    labels: new THREE.MeshBasicMaterial({ map: built.map, vertexColors: true, transparent: true }),
+  }), [built]);
+  useFrame(({ camera }, dt) => {
+    const hide = playerAt.room !== null && covers(rect, playerAt.x, playerAt.z, camera.position.x, camera.position.z);
+    fade.current += ((hide ? 0.1 : 1) - fade.current) * (1 - Math.exp(-12 * Math.min(dt, 0.05)));
+    if (!hide && fade.current > 0.97) fade.current = 1;
+    for (const x of [m.matte, m.labels]) { x.opacity = fade.current; x.depthWrite = fade.current > 0.6; }
+  });
+  return <><mesh geometry={built.matte} material={m.matte} /><mesh geometry={built.labels} material={m.labels} /></>;
+}
+
+function Interior({ id, build }: { id: string; build: () => InteriorParts }) {
   const shop = buildings.find((b) => b.id === id)!, door = shop.door!;
-  const group = useRef<THREE.Group>(null);
-  const room = useMemo(build, [build]);
+  const group = useRef<THREE.Group>(null), attic = useRef<THREE.Mesh>(null);
+  const { base, see } = useMemo(build, [build]);
   const m = useMemo(() => ({
     matte: new THREE.MeshBasicMaterial({ vertexColors: true }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     glass: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false }),
-    labels: new THREE.MeshBasicMaterial({ map: room.map, vertexColors: true }),
-  }), [room]);
-  useFrame(() => { if (group.current) group.current.visible = Math.hypot(playerAt.x - door.x, playerAt.z - door.z) < SEE; });
+    labels: new THREE.MeshBasicMaterial({ map: base.map, vertexColors: true }),
+    attic: new THREE.MeshBasicMaterial({ color: new THREE.Color(base.top).multiplyScalar(0.48), side: THREE.BackSide }),
+  }), [base]);
+  // Nắp trên trần: chỉ hiện khi ở trong quán, để không thấy khoảng hở phía trên
+  const lid = useMemo(() => {
+    const xs = shop.poly.map((p) => p[0]), zs = shop.poly.map((p) => p[1]), c = rooms[id].ceiling, x1 = Math.min(...xs), x2 = Math.max(...xs), z1 = Math.min(...zs), z2 = Math.max(...zs);
+    return new THREE.BoxGeometry(x2 - x1 + 1, 4, z2 - z1 + 1).translate((x1 + x2) / 2, c + 2.02, (z1 + z2) / 2);
+  }, [shop, id]);
+  useFrame(() => {
+    if (group.current) group.current.visible = Math.hypot(playerAt.x - door.x, playerAt.z - door.z) < SEE;
+    if (attic.current) attic.current.visible = playerAt.room === id;
+  });
   return (
     <>
       <group ref={group}>
-        <mesh geometry={room.matte} material={m.matte} />
-        <mesh geometry={room.glow} material={m.glow} />
-        <mesh geometry={room.labels} material={m.labels} />
-        <mesh geometry={room.glass} material={m.glass} renderOrder={1} />
+        <mesh geometry={base.matte} material={m.matte} />
+        <mesh geometry={base.glow} material={m.glow} />
+        <mesh geometry={base.labels} material={m.labels} />
+        <mesh geometry={base.glass} material={m.glass} renderOrder={1} />
+        {see.map((s) => <Shelf key={s.rect.join()} {...s} />)}
       </group>
+      <mesh ref={attic} geometry={lid} material={m.attic} visible={false} />
       <AutoDoor shop={shop} />
     </>
   );

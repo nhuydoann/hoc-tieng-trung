@@ -22,7 +22,7 @@ class Heap {
 
 export class Kit {
   heaps: Record<Bin, Heap> = { matte: new Heap(), glow: new Heap(), glass: new Heap() };
-  labels = new Pile(); sheet = new Sheet();
+  labels = new Pile(); sheet = new Sheet(); top = "#ffffff"; // màu trần
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler();
 
   add(g: THREE.BufferGeometry, color: string, at: V3, turn: V3 = [0, 0, 0], bin: Bin = "matte") {
@@ -73,6 +73,7 @@ export class Kit {
 
   // Sàn, tường trong và trần theo đúng hình tòa nhà
   shell(b: Building, ceiling: number, floor: [string, string], tile: number, wall: string, foot: string, top: string) {
+    this.top = top;
     const poly = b.poly, xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
     const shape = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
     const flat = (y: number, color: string, up: boolean) => { const g = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2); if (!up) { const i = g.index!; for (let k = 0; k < i.count; k += 3) { const a = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, a); } g.attributes.normal.array.fill(0); for (let k = 0; k < g.attributes.normal.count; k++) g.attributes.normal.setY(k, -1); } this.add(g, color, [0, y, 0]); };
@@ -99,7 +100,9 @@ export class Kit {
 
   finish(size: number) {
     const map = this.sheet.finish(size, size, 320);
-    return { matte: this.heaps.matte.geometry(), glow: this.heaps.glow.geometry(), glass: this.heaps.glass.geometry(), labels: this.labels.geometry(), map };
+    return { matte: this.heaps.matte.geometry(), glow: this.heaps.glow.geometry(), glass: this.heaps.glass.geometry(), labels: this.labels.geometry(), map, top: this.top };
   }
 }
 export type Built = ReturnType<Kit["finish"]>;
+// see: những kệ đứng giữa quán, tự mờ đi khi che mất nhân vật
+export type Interior = { base: Built; see: { rect: readonly [number, number, number, number]; built: Built }[] };

@@ -3,11 +3,11 @@ import * as THREE from "three";
 import { rooms } from "../../data/interiors";
 import { buildings } from "../../data/mapLayout";
 import { FONT, seeded } from "../world/paint";
-import { Kit } from "./kit";
+import { Kit, type Interior } from "./kit";
 
 export const WOK = { x: 13.3, y: 1.02, z: 11.45 }; // chỗ khói bốc lên
 
-export function buildXingfutang() {
+export function buildXingfutang(): Interior {
   const k = new Kit(), { ceiling: C, pieces: p } = rooms.xingfutang, b = buildings.find((x) => x.id === "xingfutang")!, r = seeded(33);
   const WOOD = "#8a5230", DEEP = "#4a2618", GOLD = "#e5b04a", RED = "#b5281c", STEEL = "#c6cad2", CREAM = "#fff3da";
 
@@ -101,5 +101,5 @@ export function buildXingfutang() {
   // Tranh tường phía đông
   k.box(15.86, 1.25, 6.95, 0.04, 1.25, 2.0, GOLD);
   k.label("art", [15.835, 1.875, 6.95], [-1, 0], 1.9, 1.15, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#c93a24"); g.addColorStop(1, "#7d1711"); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = "rgba(255,216,128,.45)"; c.lineWidth = h * 0.012; for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) for (const q of [0.11, 0.07, 0.035]) { c.beginPath(); c.arc(i * h * 0.22 + (j % 2) * h * 0.11, h - j * h * 0.11, h * q, Math.PI, 0); c.stroke(); } c.fillStyle = "#ffe2a0"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `900 ${h * 0.34}px ${FONT}`; c.fillText("喝杯幸福", w / 2, h * 0.34); });
-  return k.finish(1024);
+  return { base: k.finish(1024), see: [] };
 }
