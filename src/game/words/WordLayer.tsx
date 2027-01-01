@@ -2,6 +2,7 @@
 
 // Chấm tròn trên các món đồ, số từ đã học và thẻ từ vựng.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { talks } from "../../data/dialogues";
 import { allWords, type Word } from "../../data/vocabData";
 import { hush, speak, warmUp } from "./speak";
 import { dots, focus, loadLearned, saveLearned } from "./state";
@@ -48,7 +49,7 @@ function Card({ word, learned, onToggle, onClose }: { word: Word; learned: boole
   );
 }
 
-export default function WordLayer({ open, setOpen }: { open: string | null; setOpen: (id: string | null) => void }) {
+export default function WordLayer({ open, setOpen, near, talking, onTalk }: { open: string | null; setOpen: (id: string | null) => void; near: string | null; talking: boolean; onTalk: (id: string) => void }) {
   const [learned, setLearned] = useState<Set<string>>(loadLearned);
   const word = useMemo(() => allWords.find((w) => w.id === open), [open]);
   const toggle = useCallback((id: string) => setLearned((old) => {
@@ -61,16 +62,22 @@ export default function WordLayer({ open, setOpen }: { open: string | null; setO
   useEffect(() => { focus.open = open; return () => { focus.open = null; }; }, [open]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.repeat || talking) return;
       if (e.code === "Escape") setOpen(null);
-      if (e.code === "KeyE") setOpen(open ? null : focus.id); // E: mở thẻ của món đang sáng, bấm lần nữa để đóng
+      if (e.code === "KeyE" && !open && focus.person) { onTalk(focus.person); return; } // E: nói chuyện với người đứng gần
+      if (e.code === "KeyE" || e.code === "KeyF") setOpen(open ? null : focus.id); // không có ai thì mở thẻ của món đang sáng. F luôn là mở thẻ
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [open, setOpen]);
+  }, [open, setOpen, talking, onTalk]);
   return (
     <>
       <Dots learned={learned} onOpen={setOpen} />
+      <div className={s.layer}>
+        <button ref={(el) => { if (el) dots.set("@", el); else dots.delete("@"); }} data-ui tabIndex={-1} className={s.person} style={{ display: "none" }} onClick={() => near && onTalk(near)}>
+          {near && <span><b lang="zh-TW">{talks[near].name[0]}</b> Chạm để nói chuyện</span>}
+        </button>
+      </div>
       <div className={s.count} aria-live="polite">Đã học: <b>{learned.size}/{allWords.length}</b> từ</div>
       {word && <Card key={word.id} word={word} learned={learned.has(word.id)} onToggle={() => toggle(word.id)} onClose={() => setOpen(null)} />}
     </>

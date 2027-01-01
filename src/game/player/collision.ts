@@ -1,6 +1,7 @@
 // Va chạm: nhân vật là một hình tròn, tường là các cạnh của mặt bằng trong mapLayout.ts.
 import { rooms } from "../../data/interiors";
 import { bollards, bounds, buildings, exit6, gate, pillars, poles, stalls, trees, type P } from "../../data/mapLayout";
+import { crowd } from "../people/state";
 
 export const RADIUS = 0.3;
 const rect = (r: readonly number[]): P[] => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
@@ -75,6 +76,10 @@ export function resolve(x: number, z: number): [number, number] {
     for (const [ox, oz, r] of rounds) {
       const d = Math.hypot(x - ox, z - oz), min = r + RADIUS;
       if (d < min && d > 1e-6) { x = ox + ((x - ox) / d) * min; z = oz + ((z - oz) / d) * min; }
+    }
+    for (const p of crowd.values()) { // không đi xuyên qua người khác
+      const d = Math.hypot(x - p.x, z - p.z), min = 0.26 + RADIUS;
+      if (p.shown && d < min && d > 1e-6) { x = p.x + ((x - p.x) / d) * min; z = p.z + ((z - p.z) / d) * min; }
     }
     x = Math.max(bounds.x1 + RADIUS, Math.min(bounds.x2 - RADIUS, x));
     z = Math.max(bounds.z1 + RADIUS, Math.min(bounds.z2 - RADIUS, z));

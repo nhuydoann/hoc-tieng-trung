@@ -5,6 +5,8 @@ import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { attach } from "./input";
+import People from "./people/People";
+import TalkLayer from "./people/TalkLayer";
 import Player, { playerAt } from "./player/Player";
 import Joystick from "./ui/Joystick";
 import Moves from "./ui/Moves";
@@ -37,6 +39,9 @@ export default function GameCanvas({ onExit }: { onExit: () => void }) {
   const [place, setPlace] = useState<Place>(placeAt(playerAt.x, playerAt.z));
   const [hint, setHint] = useState(true);
   const [word, setWord] = useState<string | null>(null);
+  const [near, setNear] = useState<string | null>(null), [who, setWho] = useState<string | null>(null);
+  const talkTo = useCallback((id: string) => { setWord(null); setWho(id); }, []);
+  const endTalk = useCallback(() => setWho(null), []);
   const done = useCallback(() => setReady(true), []);
 
   useEffect(() => {
@@ -60,18 +65,20 @@ export default function GameCanvas({ onExit }: { onExit: () => void }) {
           <World />
           <Shops />
           <Player onReady={done} />
-          <Finder onOpen={setWord} />
+          <People onLost={endTalk} />
+          <Finder onOpen={setWord} onTalk={talkTo} onNear={setNear} />
           <Report onPlace={setPlace} onFps={setFps} />
         </Suspense>
       </Canvas>
-      <WordLayer open={word} setOpen={setWord} />
+      <WordLayer open={word} setOpen={setWord} near={near} talking={who !== null} onTalk={talkTo} />
+      {who && <TalkLayer key={who} id={who} onClose={endTalk} />}
       {!ready && <p className={s.loading}>Đang mở phố…</p>}
       <button data-ui className={s.button} onClick={onExit}><span lang="zh-TW">離開</span> Thoát</button>
       {ready && <div className={s.place} aria-live="polite"><b lang="zh-TW">{place.zh}</b><span>{place.py} · {place.vi}</span></div>}
       {ready && <div className={s.fps}>{fps} hình/giây</div>}
-      {ready && hint && !word && <p className={s.hint}>Gạt nút tròn để đi, kéo một ngón để nhìn quanh. Lại gần món đồ, chạm vào chấm tròn để học từ. Bàn phím: Shift chạy, phím cách nhảy, E mở thẻ.</p>}
-      <Joystick />
-      <Moves />
+      {ready && hint && !word && !who && <p className={s.hint}>Gạt nút tròn để đi, kéo một ngón để nhìn quanh. Chạm vào món đồ để học từ, chạm vào người để nói chuyện. Bàn phím: Shift chạy, phím cách nhảy, E nói chuyện, F mở thẻ.</p>}
+      {!who && <Joystick />}
+      {!who && <Moves near={near} onTalk={talkTo} />}
     </div>
   );
 }

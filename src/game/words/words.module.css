@@ -32,3 +32,7 @@
   .count { top: calc(66px + 62px + env(safe-area-inset-top)); }
   .card { left: 12px; right: 12px; width: auto; top: calc(180px + env(safe-area-inset-top)); max-height: calc(100dvh - 194px); }
 }
+
+.person { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; color: #2b1d00; font: inherit; cursor: pointer; pointer-events: auto; }
+.person span { position: absolute; left: 0; bottom: 6px; transform: translateX(-50%); padding: 8px 14px; border-radius: 14px; background: #ffd24a; font-size: 14px; white-space: nowrap; box-shadow: 0 3px 12px rgba(0, 0, 0, .35); }
+.person b { display: block; font-size: 20px; line-height: 1.25; }

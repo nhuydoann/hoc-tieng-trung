@@ -8,6 +8,7 @@ import { spawn } from "../../data/mapLayout";
 import { input, movement, running } from "../input";
 import { resolve, roomAt, sight } from "./collision";
 import { rooms } from "../../data/interiors";
+import { crowd, talk } from "../people/state";
 
 const MODEL = "/models/player.glb"; // tạo bởi scripts/sculpt-player.ts, cao 1,75 m
 const SPEED = 3.1; // mét mỗi giây
@@ -22,7 +23,7 @@ const turn = (from: number, to: number, k: number) => from + Math.atan2(Math.sin
 export default function Player({ onReady }: { onReady: () => void }) {
   const { scene } = useGLTF(MODEL, false, false);
   const root = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), shadow = useRef<THREE.Mesh>(null);
-  const s = useRef({ x: spawn.x, z: spawn.z, angle: Math.atan2(spawn.face[0], spawn.face[1]), speed: 0, run: 0, pace: SPEED, y: 0, vy: 0, air: 0, land: 0, phase: 0, time: 0, blink: 2, dist: 5.4, look: new THREE.Vector3() });
+  const s = useRef({ x: spawn.x, z: spawn.z, angle: Math.atan2(spawn.face[0], spawn.face[1]), speed: 0, run: 0, pace: SPEED, y: 0, vy: 0, air: 0, land: 0, talk: 0, phase: 0, time: 0, blink: 2, dist: 5.4, look: new THREE.Vector3() });
 
   const rig = useMemo(() => {
     const get = (name: string) => scene.getObjectByName(name) as THREE.Object3D;
@@ -55,6 +56,14 @@ export default function Player({ onReady }: { onReady: () => void }) {
     p.z = playerAt.z = nz;
     playerAt.room = roomAt(nx, nz);
     if (amount > 0.05) p.angle = turn(p.angle, Math.atan2(dx, dz), 1 - Math.exp(-12 * dt));
+    // Đang nói chuyện: quay mặt lại, camera nhìn qua vai
+    const who = talk.id ? crowd.get(talk.id) : undefined;
+    p.talk += ((who ? 1 : 0) - p.talk) * (1 - Math.exp(-5 * dt));
+    if (who && amount <= 0.05) {
+      const a = Math.atan2(who.x - p.x, who.z - p.z);
+      p.angle = turn(p.angle, a, 1 - Math.exp(-9 * dt));
+      if (performance.now() - talk.since < 1300) { input.yaw = turn(input.yaw, a + Math.PI + 0.55, 1 - Math.exp(-6 * dt)); input.pitch += (0.06 - input.pitch) * (1 - Math.exp(-6 * dt)); }
+    }
     p.speed += (Math.min(1, moved / dt / SPEED) - p.speed) * (1 - Math.exp(-10 * dt));
     p.run += (Math.max(0, Math.min(1, (moved / dt - SPEED) / (RUN - SPEED))) - p.run) * (1 - Math.exp(-9 * dt));
     p.phase += (moved / (STRIDE + (RUN_STRIDE - STRIDE) * p.run)) * Math.PI * 2;
@@ -96,14 +105,14 @@ export default function Player({ onReady }: { onReady: () => void }) {
 
     // Camera phía sau, tự tiến lại gần khi sau lưng có tường
     const flat = Math.cos(input.pitch);
-    const inside = playerAt.room !== null, zoom = inside ? Math.min(input.zoom, 3.5) : input.zoom; // trong quán thì đứng gần hơn
+    const inside = playerAt.room !== null, zoom = Math.min(input.zoom, talk.id ? 3.3 : inside ? 3.5 : 99); // trong quán thì đứng gần hơn
     const hit = sight(p.x, p.z, p.x + sin * flat * zoom, p.z + cos * flat * zoom);
     const want = !inside && hit < 1 ? Math.max(0.9, hit * zoom - 0.3) : zoom;
     p.dist += (want - p.dist) * (1 - Math.exp(-(want < p.dist && !inside ? 22 : 4) * dt));
     const height = 1.35 + 0.1 * p.dist;
     const roof = playerAt.room ? rooms[playerAt.room].ceiling - 0.25 : 99; // camera không chui lên trần
     camera.position.set(p.x + sin * flat * p.dist, Math.min(roof, Math.max(0.35, height + Math.sin(input.pitch) * p.dist)), p.z + cos * flat * p.dist);
-    camera.lookAt(p.look.set(p.x, height + p.y * 0.25, p.z));
+    camera.lookAt(p.look.set(p.x, height + p.y * 0.25 - p.talk * 0.42, p.z));
 
     // Trong quán, camera nhìn xuyên bức tường nằm giữa nó và nhân vật
     const lens = camera as THREE.PerspectiveCamera, half = (lens.fov * Math.PI) / 360, down = Math.atan2(camera.position.y - height, flat * p.dist);

@@ -1,0 +1,26 @@
+.panel { position: absolute; z-index: 3; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: min(860px, calc(100vw - 28px)); max-height: 54dvh; overflow-y: auto; padding: 14px 18px 18px; border-radius: 24px; background: #FFF3F7; color: #3D1F2B; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); touch-action: pan-y; outline: none; }
+.panel p { margin: 0; line-height: 1.4; }
+.panel button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+.head { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.head b { font-size: 22px; }
+.head span { flex: 1; color: #8A4A60; font-size: 15px; }
+.close { width: 44px; height: 44px; border-radius: 50%; background: #F8CBD9; font-size: 18px; }
+.mine { margin: 2px 0 8px !important; font-size: 15px; }
+.mine span { color: #8A4A60; }
+.them { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 4px; padding: 14px 16px; border-radius: 18px; background: #fff; }
+.zh { font-size: 26px; font-weight: 800; }
+.py { color: #8A4A60; }
+.hear { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #F8CBD9; font-size: 18px; font-weight: 700 !important; }
+.hear[data-playing] { background: #F6ADC6; box-shadow: 0 0 0 4px #FBDDE7; }
+.asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.asks li { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 18px; background: #FBDDE7; }
+.ask { flex: 1; min-height: 64px; padding: 6px 10px; border-radius: 14px; background: none; text-align: left; line-height: 1.35; }
+.ask b { display: block; font-size: 19px; }
+.ask span { display: block; font-size: 14px; }
+.ask:active { background: #F6ADC6; }
+.end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.end button { flex: 1; min-height: 50px; padding: 0 18px; border-radius: 14px; font-weight: 700; white-space: nowrap; }
+.again { background: #F8CBD9; }
+.panel .bye { background: #3D1F2B; color: #fff; }
+.note { margin-top: 8px !important; font-size: 14px; color: #8a2f14; }
+.panel button:focus-visible { outline: 3px solid #2a72c8; outline-offset: 2px; }

@@ -8,6 +8,7 @@ import { spots } from "../../data/hotspots";
 import { stalls } from "../../data/mapLayout";
 import { allWords, vocab } from "../../data/vocabData";
 import { input } from "../input";
+import { crowd, talk } from "../people/state";
 import { playerAt } from "../player/Player";
 import { glowable, hot } from "./glow";
 import { dots, focus, order } from "./state";
@@ -19,27 +20,34 @@ const list = Object.entries(vocab).flatMap(([place, words]) => words.map(({ id }
 }));
 export const total = allWords.length;
 
-export default function Finder({ onOpen }: { onOpen: (id: string) => void }) {
+export default function Finder({ onOpen, onTalk, onNear }: { onOpen: (id: string) => void; onTalk: (id: string) => void; onNear: (id: string | null) => void }) {
   const { scene, camera, gl } = useThree();
-  const t = useMemo(() => ({ ray: new THREE.Raycaster(), v: new THREE.Vector3(), f: new THREE.Vector3(), shown: new Map<string, boolean>(), on: null as string | null }), []);
+  const t = useMemo(() => ({ ray: new THREE.Raycaster(), v: new THREE.Vector3(), f: new THREE.Vector3(), shown: new Map<string, boolean>(), on: null as string | null, near: null as string | null, body: new THREE.Box3() }), []);
   useEffect(() => { glowable(scene); }, [scene]);
 
   // Chạm hoặc trỏ chuột vào món nào?
-  const pick = useMemo(() => (x: number, y: number) => {
+  const pick = useMemo(() => (x: number, y: number): { word?: string; person?: string } | null => {
     const r = gl.domElement.getBoundingClientRect();
     t.ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
-    let best: string | null = null, near = Infinity;
+    let best: { word?: string; person?: string } | null = null, near = Infinity;
+    for (const p of crowd.values()) {
+      if (!p.shown || p.room !== playerAt.room || Math.hypot(p.x - playerAt.x, p.z - playerAt.z) > 4) continue;
+      t.body.min.set(p.x - 0.34, 0, p.z - 0.34); t.body.max.set(p.x + 0.34, p.h, p.z + 0.34);
+      if (!t.ray.ray.intersectBox(t.body, t.v)) continue;
+      const d = t.v.distanceTo(t.ray.ray.origin);
+      if (d < near) { near = d; best = { person: p.id }; }
+    }
     for (const s of list) {
       if (!t.shown.get(s.id) || !t.ray.ray.intersectBox(s.grown, t.v)) continue;
       const d = t.v.distanceTo(t.ray.ray.origin);
-      if (d < near) { near = d; best = s.id; }
+      if (d < near) { near = d; best = { word: s.id }; }
     }
     return best;
   }, [camera, gl, t]);
   useEffect(() => {
-    input.tap = (x, y) => { const id = pick(x, y); if (id) onOpen(id); };
+    input.tap = (x, y) => { if (talk.id) return; const hit = pick(x, y); if (hit?.person) onTalk(hit.person); else if (hit?.word) onOpen(hit.word); };
     return () => { input.tap = null; focus.id = null; order.length = 0; hot.uHot.value = 0; };
-  }, [pick, onOpen]);
+  }, [pick, onOpen, onTalk]);
 
   useFrame(({ clock, size }) => {
     camera.updateMatrixWorld();
@@ -66,14 +74,32 @@ export default function Finder({ onOpen }: { onOpen: (id: string) => void }) {
       }
       if (t.shown.get(s.id) !== show) { t.shown.set(s.id, show); if (el) el.style.display = show ? "" : "none"; }
     }
-    if (input.mouse) best = pick(input.mouse.x, input.mouse.y) ?? best;
-    if (focus.open) best = t.shown.get(focus.open) ? focus.open : null; // đang mở thẻ thì chỉ món đó sáng
+    const over = input.mouse && !talk.id ? pick(input.mouse.x, input.mouse.y) : null;
+    if (over?.word) best = over.word;
+    gl.domElement.style.cursor = over ? "pointer" : "";
+
+    // Người đứng gần nhất để nói chuyện
+    let person: string | null = null, nearest = Infinity;
+    const tip = dots.get("@");
+    if (!talk.id) for (const p of crowd.values()) {
+      if (!p.shown || p.room !== playerAt.room) continue;
+      const d = Math.hypot(p.x - playerAt.x, p.z - playerAt.z);
+      if (d > (p.keeper ? 2.9 : 2.5)) continue;
+      t.v.set(p.x, p.h + 0.12, p.z).project(camera);
+      if (t.v.z > 1 || Math.abs(t.v.x) > 0.85) continue;
+      const value = d + Math.abs(t.v.x);
+      if (value < nearest) { nearest = value; person = p.id; if (tip) tip.style.transform = `translate(${((t.v.x + 1) / 2) * size.width}px, ${Math.max(150, ((1 - t.v.y) / 2) * size.height)}px)`; }
+    }
+    if (person !== t.near) { t.near = focus.person = person; onNear(person); }
+    if (tip) tip.style.display = person ? "" : "none";
+
+    if (talk.id) best = null;
+    else if (focus.open) best = t.shown.get(focus.open) ? focus.open : null; // đang mở thẻ thì chỉ món đó sáng
     found.sort((a, b) => a[0] - b[0]); order.length = 0; for (const f of found) order.push(f[1]);
     if (best !== t.on) {
       if (t.on) dots.get(t.on)?.removeAttribute("data-on");
       if (best) { dots.get(best)?.setAttribute("data-on", ""); const s = list.find((q) => q.id === best)!; hot.uHotMin.value.copy(s.box.min); hot.uHotMax.value.copy(s.box.max); }
       t.on = focus.id = best;
-      gl.domElement.style.cursor = input.mouse && best ? "pointer" : "";
     }
     hot.uHot.value = best ? 0.58 + 0.24 * Math.sin(clock.elapsedTime * 4.5) : 0;
   });

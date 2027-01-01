@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { input } from "../input";
 import s from "../game.module.css";
 
@@ -9,6 +9,8 @@ const REACH = 44; // nút tròn kéo ra xa nhất bao nhiêu điểm ảnh
 export default function Joystick() {
   const base = useRef<HTMLDivElement>(null), knob = useRef<HTMLDivElement>(null);
   const finger = useRef<number | null>(null);
+
+  useEffect(() => () => { input.stick.x = input.stick.y = 0; }, []); // cần gạt biến mất thì đứng lại
 
   const put = (x: number, y: number) => {
     const n = Math.hypot(x, y), k = n > REACH ? REACH / n : 1;

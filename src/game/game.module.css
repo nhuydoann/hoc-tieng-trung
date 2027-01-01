@@ -18,6 +18,7 @@
 .move { width: 76px; height: 76px; padding: 0; border: 2px solid rgba(255, 255, 255, .6); border-radius: 50%; background: rgba(20, 16, 40, .6); color: #fff; font: inherit; font-size: 13px; line-height: 1.25; cursor: pointer; pointer-events: auto; touch-action: none; }
 .move b { display: block; font-size: 24px; line-height: 1.1; }
 .move:active, .move[aria-pressed="true"] { background: #ffd24a; border-color: #fff; color: #2b1d00; }
+.talk { width: auto; padding: 0 18px; border-radius: 38px; background: #ffd24a; color: #2b1d00; }
 @media (max-width: 700px) {
   .place { top: calc(66px + env(safe-area-inset-top)); }
   .hint { width: calc(100vw - 40px); bottom: calc(176px + env(safe-area-inset-bottom)); font-size: 14px; }
