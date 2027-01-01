@@ -24,7 +24,7 @@ function Stall({ id, rect, face }: { id: keyof typeof builders; rect: number[]; 
   useFrame(() => {
     const d = Math.hypot(playerAt.x - x, playerAt.z - z);
     if (group.current) group.current.visible = d < 60;
-    if (fine.current) fine.current.visible = d < 13;
+    if (fine.current) fine.current.visible = !playerAt.room && d < 11;
   });
   return (
     <group ref={group}>

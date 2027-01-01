@@ -14,7 +14,7 @@ const P = {
 
 export function placeAt(x: number, z: number, room: string | null = null): Place {
   if (room) return rooms[room];
-  for (const s of stalls) if (x > s.rect[0] - 1.8 && x < s.rect[2] + 1.8 && z > s.rect[1] - 1.8 && z < s.rect[3] + 1.8) return s;
+  for (const s of stalls) if (x > s.rect[0] - 2.3 && x < s.rect[2] + 2.3 && z > s.rect[1] - 2.3 && z < s.rect[3] + 2.3) return s;
   const r = rainbow.rect;
   if (z > 50) return x > r[0] && x < r[2] && z > r[1] && z < r[3] ? P.rainbow : P.exit;
   if (x > 15.9 && z > 5) return P.lane;

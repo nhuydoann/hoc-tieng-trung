@@ -20,9 +20,9 @@ export function buildWatsons(): Interior {
   // Một món hàng trên kệ, n là hướng quay ra
   const item = (q: Kit, kind: Goods, x: number, y: number, z: number, n: N, c: string, cap: string) => {
     const tag = (h: number, w: number, o: number) => q.box(x + n[0] * o, y + h, z + n[1] * o, n[0] ? 0.004 : w, 0.05, n[0] ? w : 0.004, cap === "#ffffff" ? "#fff8e8" : "#ffffff");
-    if (kind === "pump") { q.tube(x, y, z, 0.038, 0.04, 0.17, c, 10); q.tube(x, y + 0.17, z, 0.012, 0.03, 0.03, cap, 8); q.box(x + n[0] * 0.018, y + 0.2, z + n[1] * 0.018, n[0] ? 0.06 : 0.022, 0.014, n[0] ? 0.022 : 0.06, cap); tag(0.06, 0.05, 0.04); }
+    if (kind === "pump") { q.tube(x, y, z, 0.038, 0.04, 0.17, c, 8); q.tube(x, y + 0.17, z, 0.012, 0.03, 0.03, cap, 6); q.box(x + n[0] * 0.018, y + 0.2, z + n[1] * 0.018, n[0] ? 0.06 : 0.022, 0.014, n[0] ? 0.022 : 0.06, cap); tag(0.06, 0.05, 0.04); }
     else if (kind === "tube") { q.tube(x, y, z, 0.03, 0.022, 0.03, cap, 8); q.add(new THREE.CylinderGeometry(0.034, 0.03, 0.13, 8).scale(n[0] ? 0.5 : 1, 1, n[0] ? 1 : 0.5), c, [x, y + 0.095, z]); }
-    else if (kind === "jar") { q.tube(x, y, z, 0.042, 0.042, 0.05, c, 12); q.tube(x, y + 0.05, z, 0.044, 0.044, 0.024, cap, 12); }
+    else if (kind === "jar") { q.tube(x, y, z, 0.042, 0.042, 0.05, c, 9); q.tube(x, y + 0.05, z, 0.044, 0.044, 0.024, cap, 9); }
     else if (kind === "box") { q.box(x, y, z, n[0] ? 0.05 : 0.085, 0.15, n[0] ? 0.085 : 0.05, c); tag(0.05, 0.06, 0.027); }
     else if (kind === "roll") { q.box(x, y, z, 0.17, 0.2, 0.17, c, { r: 0.03 }); tag(0.08, 0.1, 0.086); }
     else { q.box(x, y, z, n[0] ? 0.012 : 0.06, 0.2, n[0] ? 0.06 : 0.012, "#f4f8fb"); q.box(x + n[0] * 0.012, y + 0.03, z + n[1] * 0.012, 0.012, 0.14, 0.012, c); q.box(x + n[0] * 0.014, y + 0.15, z + n[1] * 0.014, 0.016, 0.028, 0.016, cap); }
@@ -52,7 +52,7 @@ export function buildWatsons(): Interior {
   {
     const [x1, z1, x2, z2] = p.promo.rect, H = p.promo.h, X = (x1 + x2) / 2, Z = (z1 + z2) / 2; k.slab([x1, z1, x2, z2], 0, H - 0.04, "#ffdf57", 0, 0.03); k.slab([x1, z1, x2, z2], H - 0.04, H, WHITE, 0.02, 0.012);
     for (const n of [[-1, 0], [1, 0], [0, -1], [0, 1]] as N[]) k.text("買一送一", [X + n[0] * ((x2 - x1) / 2 + 0.012), 0.42, Z + n[1] * ((z2 - z1) / 2 + 0.012)], n, 0.85, 0.34, "#e2402f", "#ffffff");
-    for (let j = 0; j < 4; j++) { const s = 1 - j * 0.24; for (let i = 0; i < Math.round(9 * s); i++) for (const q of [-1, 1]) item(k, "box", X + (i - (Math.round(9 * s) - 1) / 2) * 0.125, H + j * 0.155, Z + q * 0.36 * s, [0, q], BOLD[(i + j * 2) % 8], "#ffffff"); k.box(X, H + j * 0.155, Z, 1.1 * s, 0.153, 0.6 * s, "#fff3c9"); }
+    for (let j = 0; j < 4; j++) { const s = 1 - j * 0.24; for (let i = 0; i < Math.round(9 * s); i++) for (const q of [-1, 1]) item(k, "box", X + (i - (Math.round(9 * s) - 1) / 2) * 0.125, H + j * 0.155, Z + q * 0.36 * s, [0, q], BOLD[(i + j * 2) % 8], "#ffffff"); for (const q of [-1, 1]) for (let i = 0; i < Math.round(5 * s); i++) item(k, "box", X + q * 0.56 * s, H + j * 0.155, Z + (i - (Math.round(5 * s) - 1) / 2) * 0.12, [q, 0], BOLD[(i * 3 + j) % 8], "#ffffff"); k.box(X, H + j * 0.155, Z, 1.06 * s, 0.15, 0.66 * s, "#e2402f"); }
     k.hang("特價", [X, 2.35, Z], [-1, 0], 0.9, 0.4, "#e2402f", "#fff3cf", C);
   }
   // Quầy trang điểm: gương, son môi, phấn

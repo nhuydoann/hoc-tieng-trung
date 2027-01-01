@@ -43,7 +43,7 @@ export class Kit {
   }
   // y là mặt đáy; r là độ bo góc
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, o: { r?: number; turn?: number; bin?: Bin } = {}) {
-    this.add(o.r ? new RoundedBoxGeometry(w, h, d, 2, Math.min(o.r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d), color, [x, y + h / 2, z], [0, o.turn ?? 0, 0], o.bin);
+    this.add(o.r ? new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) < 0.6 ? 1 : 2, Math.min(o.r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d), color, [x, y + h / 2, z], [0, o.turn ?? 0, 0], o.bin);
   }
   // Hộp theo chỗ chiếm trên sàn
   slab([x1, z1, x2, z2]: readonly number[], y1: number, y2: number, color: string, grow = 0, r = 0, bin?: Bin) {

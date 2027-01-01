@@ -92,5 +92,11 @@ export function sight(ax: number, az: number, bx: number, bz: number): number {
       const u = ((px - ax) * ez - (pz - az) * ex) / det, v = ((px - ax) * dz - (pz - az) * dx) / det;
       if (u > 0 && u < t && v >= 0 && v <= 1) t = u;
     }
+  // Thân cây, cột đèn nằm ngay trước ống kính: đưa camera lên phía trước nó
+  const L = Math.hypot(dx, dz) || 1;
+  for (const [ox, oz, r] of rounds) {
+    const along = ((ox - ax) * dx + (oz - az) * dz) / L, off = Math.abs((ox - ax) * dz - (oz - az) * dx) / L, u = (along - r - 0.15) / L;
+    if (off < r + 0.12 && u > 0.5 && u < t) t = u;
+  }
   return t;
 }

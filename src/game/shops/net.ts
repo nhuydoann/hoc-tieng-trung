@@ -61,7 +61,7 @@ export function buildNet(): Interior {
   }
   // Kệ giày
   {
-    const [x1, z1, x2, z2] = p.shoes.rect; for (let j = 0; j < 5; j++) { const y = 0.12 + j * 0.37; k.slab([x1, z1, x2, z2], y, y + 0.03, WOOD); if (j === 4) break; for (let i = 0; i < 9; i++) { const x = x1 + 0.27 + i * 0.43, c = pick(COLORS), sole = r() < 0.7 ? "#ffffff" : DARK; for (const s of [-0.062, 0.062]) { const X = x + s, Z = z1 + 0.2; k.box(X, y + 0.03, Z, 0.085, 0.032, 0.27, sole, { r: 0.014 }); k.add(new THREE.SphereGeometry(0.05, 12, 8).scale(0.84, 0.95, 1.7), c, [X, y + 0.07, Z - 0.045]); k.add(new THREE.CylinderGeometry(0.036, 0.042, 0.075, 12), c, [X, y + 0.1, Z + 0.075]); k.box(X, y + 0.105, Z - 0.03, 0.045, 0.012, 0.07, "#ffffff"); } } } for (const x of [x1, (x1 + x2) / 2, x2]) k.box(x, 0, (z1 + z2) / 2, 0.03, 1.63, z2 - z1, DARK);
+    const [x1, z1, x2, z2] = p.shoes.rect; for (let j = 0; j < 5; j++) { const y = 0.12 + j * 0.37; k.slab([x1, z1, x2, z2], y, y + 0.03, WOOD); if (j === 4) break; for (let i = 0; i < 9; i++) { const x = x1 + 0.27 + i * 0.43, c = pick(COLORS), sole = r() < 0.7 ? "#ffffff" : DARK; for (const s of [-0.062, 0.062]) { const X = x + s, Z = z1 + 0.2; k.box(X, y + 0.03, Z, 0.085, 0.032, 0.27, sole, { r: 0.014 }); k.add(new THREE.SphereGeometry(0.05, 9, 6).scale(0.84, 0.95, 1.7), c, [X, y + 0.07, Z - 0.045]); k.add(new THREE.CylinderGeometry(0.036, 0.042, 0.075, 9), c, [X, y + 0.1, Z + 0.075]); k.box(X, y + 0.105, Z - 0.03, 0.045, 0.012, 0.07, "#ffffff"); } } } for (const x of [x1, (x1 + x2) / 2, x2]) k.box(x, 0, (z1 + z2) / 2, 0.03, 1.63, z2 - z1, DARK);
     k.text("鞋子", [(x1 + x2) / 2, 2.0, z2 - 0.13], [0, -1], 0.95, 0.34, DARK, "#ffffff");
   }
   // Gương toàn thân

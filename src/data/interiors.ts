@@ -63,7 +63,7 @@ export const rooms: Record<string, Room> = {
     },
   },
   net: {
-    ceiling: 3.3, zh: "NET", py: "fúshìdiàn", vi: "Cửa hàng quần áo",
+    ceiling: 3.3, zh: "NET 服飾", py: "fúshì", vi: "Cửa hàng quần áo",
     pieces: {
       wallRail: { rect: [7.3, 27.14, 12.5, 27.6], h: 2.2 }, // giá treo sát tường
       rackA: { rect: [8.4, 28.9, 9.05, 30.6], h: 1.45 }, // giá treo giữa quán

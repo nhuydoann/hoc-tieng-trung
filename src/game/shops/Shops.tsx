@@ -20,7 +20,7 @@ import { buildWatsons } from "./watsons";
 import { buildXingfutang, WOK } from "./xingfutang";
 
 const SEE = 42; // xa hơn mức này (mét) thì không vẽ bên trong quán
-const NEAR = 13; // xa hơn mức này thì bỏ các món nhỏ
+const NEAR = 9; // ngoài phố, xa cửa hơn mức này thì bỏ các món nhỏ
 
 // Đoạn thẳng từ nhân vật tới camera có đi qua chỗ đặt kệ không
 function covers([x1, z1, x2, z2]: readonly number[], ax: number, az: number, bx: number, bz: number) {
@@ -67,7 +67,8 @@ function Interior({ id, build }: { id: string; build: () => InteriorParts }) {
     const xs = shop.poly.map((p) => p[0]), zs = shop.poly.map((p) => p[1]), c = rooms[id].ceiling, x1 = Math.min(...xs), x2 = Math.max(...xs), z1 = Math.min(...zs), z2 = Math.max(...zs);
     return new THREE.BoxGeometry(x2 - x1 - 0.1, 4, z2 - z1 - 0.1).translate((x1 + x2) / 2, c + 2.02, (z1 + z2) / 2);
   }, [shop, id]);
-  const close = () => playerAt.room === id || Math.hypot(playerAt.x - door.x, playerAt.z - door.z) < NEAR;
+  // Đang ở trong một quán thì chỉ vẽ món nhỏ của quán đó
+  const close = () => (playerAt.room ? playerAt.room === id : Math.hypot(playerAt.x - door.x, playerAt.z - door.z) < NEAR);
   useFrame(() => {
     if (fine.current) fine.current.visible = close();
     if (group.current) group.current.visible = Math.hypot(playerAt.x - door.x, playerAt.z - door.z) < SEE;
