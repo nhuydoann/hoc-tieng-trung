@@ -6,13 +6,14 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { spawn } from "../../data/mapLayout";
 import { input, movement } from "../input";
-import { resolve, sight } from "./collision";
+import { resolve, roomAt, sight } from "./collision";
+import { rooms } from "../../data/interiors";
 
 const MODEL = "/models/player.glb"; // tạo bởi scripts/sculpt-player.ts, cao 1,75 m
 const SPEED = 3.1; // mét mỗi giây
 const STRIDE = 1.55; // mỗi hai bước đi được bao nhiêu mét
 
-export const playerAt = { x: spawn.x, z: spawn.z };
+export const playerAt = { x: spawn.x, z: spawn.z, room: null as string | null };
 
 const turn = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 
@@ -47,6 +48,7 @@ export default function Player({ onReady }: { onReady: () => void }) {
     const moved = Math.hypot(nx - p.x, nz - p.z);
     p.x = playerAt.x = nx;
     p.z = playerAt.z = nz;
+    playerAt.room = roomAt(nx, nz);
     if (amount > 0.05) p.angle = turn(p.angle, Math.atan2(dx, dz), 1 - Math.exp(-12 * dt));
     p.speed += (Math.min(1, moved / dt / SPEED) - p.speed) * (1 - Math.exp(-10 * dt));
     p.phase += (moved / STRIDE) * Math.PI * 2;
@@ -77,11 +79,13 @@ export default function Player({ onReady }: { onReady: () => void }) {
 
     // Camera phía sau, tự tiến lại gần khi sau lưng có tường
     const flat = Math.cos(input.pitch);
-    const hit = sight(p.x, p.z, p.x + sin * flat * input.zoom, p.z + cos * flat * input.zoom);
-    const want = hit < 1 ? Math.max(0.9, hit * input.zoom - 0.3) : input.zoom;
+    const zoom = playerAt.room ? Math.min(input.zoom, 4) : input.zoom; // trong quán thì đứng gần hơn
+    const hit = sight(p.x, p.z, p.x + sin * flat * zoom, p.z + cos * flat * zoom);
+    const want = hit < 1 ? Math.max(0.9, hit * zoom - 0.3) : zoom;
     p.dist += (want - p.dist) * (1 - Math.exp(-(want < p.dist ? 22 : 4) * dt));
     const height = 1.35 + 0.1 * p.dist;
-    camera.position.set(p.x + sin * flat * p.dist, Math.max(0.35, height + Math.sin(input.pitch) * p.dist), p.z + cos * flat * p.dist);
+    const roof = playerAt.room ? rooms[playerAt.room].ceiling - 0.25 : 99; // camera không chui lên trần
+    camera.position.set(p.x + sin * flat * p.dist, Math.min(roof, Math.max(0.35, height + Math.sin(input.pitch) * p.dist)), p.z + cos * flat * p.dist);
     camera.lookAt(p.look.set(p.x, height, p.z));
   });
 

@@ -41,6 +41,7 @@ export default function Buildings() {
       signs: new THREE.MeshBasicMaterial({ map: city.signMap, vertexColors: true, toneMapped: false, alphaTest: 0.5 }),
       pictures: new THREE.MeshBasicMaterial({ map: city.artMap, vertexColors: true, toneMapped: false }),
       halo: new THREE.MeshBasicMaterial({ map: spot, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }),
+      clear: new THREE.MeshBasicMaterial({ color: "#d9ecff", transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }),
       bulb: new THREE.PointsMaterial({ map: spot, size: 0.24, color: "#ffe2a0", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }),
       lantern: new THREE.MeshLambertMaterial({ color: "#e02a1c", emissive: "#ff3a1c", emissiveIntensity: 0.75 }),
       gold: new THREE.MeshLambertMaterial({ color: "#f0b53c", emissive: "#a8641a", emissiveIntensity: 0.5 }),
@@ -78,6 +79,7 @@ export default function Buildings() {
       <mesh geometry={city.roof} material={m.roof} />
       <mesh geometry={city.signs} material={m.signs} />
       <mesh geometry={city.pictures} material={m.pictures} />
+      <mesh geometry={city.clear} material={m.clear} renderOrder={2} />
       <mesh geometry={city.halo} material={m.halo} renderOrder={3} />
       <points geometry={shapes.bulbs} material={m.bulb} />
       {city.screens.map((s) => (

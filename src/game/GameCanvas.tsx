@@ -8,6 +8,7 @@ import { attach } from "./input";
 import Player, { playerAt } from "./player/Player";
 import Joystick from "./ui/Joystick";
 import { placeAt, type Place } from "./ui/places";
+import Shops from "./shops/Shops";
 import World from "./world/World";
 import s from "./game.module.css";
 
@@ -19,7 +20,7 @@ function Report({ onPlace, onFps }: { onPlace: (p: Place) => void; onFps: (n: nu
     t.current.frames++;
     if (t.current.time < 0.5) return;
     onFps(Math.round(t.current.frames / t.current.time));
-    onPlace(placeAt(playerAt.x, playerAt.z));
+    onPlace(placeAt(playerAt.x, playerAt.z, playerAt.room));
     t.current = { time: 0, frames: 0 };
   });
   return null;
@@ -53,6 +54,7 @@ export default function GameCanvas({ onExit }: { onExit: () => void }) {
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} flipflops={2} onFallback={() => setDpr(1)} />
         <Suspense fallback={null}>
           <World />
+          <Shops />
           <Player onReady={done} />
           <Report onPlace={setPlace} onFps={setFps} />
         </Suspense>

@@ -1,4 +1,5 @@
 // Tên nơi đang đứng, hiện ở giữa phía trên màn hình.
+import { rooms } from "../../data/interiors";
 import { rainbow } from "../../data/mapLayout";
 
 export type Place = { zh: string; py: string; vi: string };
@@ -11,7 +12,8 @@ const P = {
   lane: { zh: "巷子", py: "xiàngzi", vi: "Con hẻm" },
 } satisfies Record<string, Place>;
 
-export function placeAt(x: number, z: number): Place {
+export function placeAt(x: number, z: number, room: string | null = null): Place {
+  if (room) return rooms[room];
   const r = rainbow.rect;
   if (z > 50) return x > r[0] && x < r[2] && z > r[1] && z < r[3] ? P.rainbow : P.exit;
   if (x > 15.9 && z > 5) return P.lane;

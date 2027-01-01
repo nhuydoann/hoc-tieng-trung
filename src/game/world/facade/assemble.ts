@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { buildings, FLOOR_H, poles, trees, type Building, type P } from "../../../data/mapLayout";
 import { looks, type Look, type Sign } from "../../../data/facades";
+import { rooms } from "../../../data/interiors";
 import { seeded } from "../paint";
 import { Face, Pile, Sheet, tone, type V3 } from "./build";
 import { art, graffiti, inside, signboard, tag } from "./draw";
@@ -27,7 +28,7 @@ function outside(x: number, z: number): "front" | "alley" | null {
 
 export function assemble() {
   const wall = Object.fromEntries(WALLS.map((w) => [w, new Pile()])) as Record<Wall, Pile>;
-  const solid = new Pile(), light = new Pile(), signs = new Pile(), pictures = new Pile(), halo = new Pile(), roof = new Pile();
+  const solid = new Pile(), light = new Pile(), signs = new Pile(), pictures = new Pile(), halo = new Pile(), roof = new Pile(), clear = new Pile();
   const signSheet = new Sheet(), artSheet = new Sheet();
   let wallArt = 0;
   const bulbs: number[] = [], lanterns: V3[] = [], tanks: V3[] = [];
@@ -136,11 +137,20 @@ export function assemble() {
     const d = b.door!, hasDoor = Math.hypot(d.out[0] - f.n[0], d.out[1] - f.n[1]) < 0.01, trim = tone(look.trim, 1.15);
     const mid = hasDoor ? (d.x - f.a[0]) * f.t[0] + (d.z - f.a[1]) * f.t[1] : 0;
     const parts: [number, number][] = hasDoor ? [[0.25, mid - d.w / 2 - 0.2], [mid + d.w / 2 + 0.2, f.L - 0.25]] : f.L > 5 ? [[0.25, f.L / 2 - 0.1], [f.L / 2 + 0.1, f.L - 0.25]] : [[0.25, f.L - 0.25]];
-    f.box(solid, 0, f.L, 0, 0.14, 0, 0.1, tone(look.trim, 0.8));
+    const real = b.id in rooms; // quán vào được: chừa trống cửa và lắp kính trong suốt
+    if (real) {
+      const edges = [0, ...parts.flat(), f.L], gap = hasDoor ? [mid - d.w / 2, mid + d.w / 2] : [-1, -1];
+      for (let i = 0; i < edges.length; i += 2) { // trụ tường ở những chỗ không có kính
+        for (const [a, c] of hasDoor && edges[i] < gap[0] && edges[i + 1] > gap[1] ? [[edges[i], gap[0]], [gap[1], edges[i + 1]]] : [[edges[i], edges[i + 1]]]) if (c - a > 0.01) f.box(solid, a, c, 0, 2.86, -0.14, 0.02, trim);
+      }
+      f.box(solid, 0, f.L, 2.72, 2.9, -0.14, 0.02, trim);
+      if (hasDoor) f.box(solid, gap[0], gap[1], d.h, 2.8, -0.14, 0.05, trim);
+    } else f.box(solid, 0, f.L, 0, 0.14, 0, 0.1, tone(look.trim, 0.8));
     for (const [u1, u2] of parts) {
-      if (u2 - u1 < 0.5) { f.box(solid, u1, u2, 0, 2.8, 0, 0.12, trim); continue; }
-      f.box(solid, u1 - 0.05, u2 + 0.05, 0, 0.42, 0, 0.16, trim);
-      paste(pictures, artSheet, `in-${b.id}-${u1.toFixed(1)}-${f.L.toFixed(1)}`, f.at((u1 + u2) / 2, 1.58, 0.03), f.n, u2 - u1, 2.3, 1, inside(look.inside ?? "shelves", seed + Math.round(u1 * 7)));
+      if (u2 - u1 < 0.5) { f.box(solid, u1, u2, 0, 2.8, real ? -0.14 : 0, 0.12, trim); continue; }
+      f.box(solid, u1 - 0.05, u2 + 0.05, 0, 0.42, real ? -0.14 : 0, 0.16, trim);
+      if (real) f.flat(clear, u1, u2, 0.43, 2.73, 0.03, tone("#ffffff"));
+      else paste(pictures, artSheet, `in-${b.id}-${u1.toFixed(1)}-${f.L.toFixed(1)}`, f.at((u1 + u2) / 2, 1.58, 0.03), f.n, u2 - u1, 2.3, 1, inside(look.inside ?? "shelves", seed + Math.round(u1 * 7)));
       frame(f, u1, u2, 0.43, 2.73, trim, 0.08, 0.14);
       const cuts = Math.round((u2 - u1) / 1.5);
       for (let i = 1; i < cuts; i++) { const u = u1 + ((u2 - u1) * i) / cuts; f.box(solid, u - 0.03, u + 0.03, 0.43, 2.73, 0.02, 0.1, trim); }
@@ -148,12 +158,13 @@ export function assemble() {
     }
     if (hasDoor) {
       const u1 = mid - d.w / 2, u2 = mid + d.w / 2;
-      paste(pictures, artSheet, `door-${b.id}`, f.at(mid, d.h / 2, 0.02), f.n, d.w, d.h, 1, inside(look.inside ?? "shelves", seed + 50));
-      frame(f, u1, u2, 0.02, d.h, trim, 0.12, 0.2);
-      f.box(solid, mid - 0.04, mid + 0.04, 0, d.h, 0.02, 0.1, trim);
-      for (const s of [-0.14, 0.14]) f.box(solid, mid + s - 0.018, mid + s + 0.018, 0.85, 1.45, 0.1, 0.15, tone("#e8e4ea"));
+      if (!real) paste(pictures, artSheet, `door-${b.id}`, f.at(mid, d.h / 2, 0.02), f.n, d.w, d.h, 1, inside(look.inside ?? "shelves", seed + 50));
+      for (const u of [u1 - 0.12, u2]) f.box(solid, u, u + 0.12, 0, d.h + 0.12, 0, 0.2, trim);
+      f.box(solid, u1, u2, d.h, d.h + 0.12, 0, 0.2, trim);
+      if (!real) f.box(solid, mid - 0.04, mid + 0.04, 0, d.h, 0.02, 0.1, trim);
+      if (!real) for (const s of [-0.14, 0.14]) f.box(solid, mid + s - 0.018, mid + s + 0.018, 0.85, 1.45, 0.1, 0.15, tone("#e8e4ea"));
       f.box(solid, u1 - 0.12, u2 + 0.12, d.h + 0.1, 2.85, 0, 0.14, trim);
-      paste(signs, signSheet, "soon", f.at(mid - d.w / 4, 1.75, 0.07), f.n, 0.8, 0.38, 0.95, tag("準備中", "#fbf3e2", "#1f6f8a"));
+      if (!real) paste(signs, signSheet, "soon", f.at(mid - d.w / 4, 1.75, 0.07), f.n, 0.8, 0.38, 0.95, tag("準備中", "#fbf3e2", "#1f6f8a"));
       const [x, , z] = f.at(mid, 0, 1.5); pool(x, z, 3.2, "#ffcf8a", 0.34);
     }
   }
@@ -175,7 +186,8 @@ export function assemble() {
 
     for (const { f, side } of faces) {
       const isMain = f === main?.f, u0 = r() * 4;
-      f.flat(wall[look.wall], 0, f.L, 0, H, 0, [tone(look.color, side ? 0.82 : 0.6), side ? paint : tone(look.color, 0.75)], [u0 / 4, 0, (u0 + f.L) / 4, 0, (u0 + f.L) / 4, H / 4, u0 / 4, H / 4]);
+      const from = b.id in rooms && side === "front" ? 2.8 : 0;
+      f.flat(wall[look.wall], 0, f.L, from, H, 0, [tone(look.color, side ? 0.82 : 0.6), side ? paint : tone(look.color, 0.75)], [u0 / 4, from / 4, (u0 + f.L) / 4, from / 4, (u0 + f.L) / 4, H / 4, u0 / 4, H / 4]);
       f.box(solid, 0, f.L, H, H + 0.5, -0.22, 0.06, tone(look.color, 0.8));
       if (!side) continue;
       if (side === "alley") {
@@ -285,7 +297,7 @@ export function assemble() {
   const signMap = signSheet.finish(2048, 4096, 150), artMap = artSheet.finish(2048, 2048, 110);
   return {
     walls: WALLS.map((k) => ({ kind: k, geometry: wall[k].geometry() })),
-    solid: solid.geometry(), light: light.geometry(), signs: signs.geometry(), pictures: pictures.geometry(), halo: halo.geometry(), roof: roof.geometry(),
+    solid: solid.geometry(), light: light.geometry(), signs: signs.geometry(), pictures: pictures.geometry(), halo: halo.geometry(), roof: roof.geometry(), clear: clear.geometry(),
     signMap, artMap, bulbs, lanterns, tanks, screens,
   };
 }
