@@ -79,14 +79,21 @@ export default function Player({ onReady }: { onReady: () => void }) {
 
     // Camera phía sau, tự tiến lại gần khi sau lưng có tường
     const flat = Math.cos(input.pitch);
-    const zoom = playerAt.room ? Math.min(input.zoom, 4) : input.zoom; // trong quán thì đứng gần hơn
-    const hit = sight(p.x, p.z, p.x + sin * flat * zoom, p.z + cos * flat * zoom);
-    const want = hit < 1 ? Math.max(0.9, hit * zoom - 0.3) : zoom;
-    p.dist += (want - p.dist) * (1 - Math.exp(-(want < p.dist ? 22 : 4) * dt));
+    const inside = playerAt.room !== null, zoom = inside ? Math.min(input.zoom, 3.5) : input.zoom; // trong quán thì đứng gần hơn
+    const hit = sight(p.x, p.z, p.x + sin * flat * zoom, p.z + cos * flat * zoom, inside);
+    const want = !inside && hit < 1 ? Math.max(0.9, hit * zoom - 0.3) : zoom;
+    p.dist += (want - p.dist) * (1 - Math.exp(-(want < p.dist && !inside ? 22 : 4) * dt));
     const height = 1.35 + 0.1 * p.dist;
     const roof = playerAt.room ? rooms[playerAt.room].ceiling - 0.25 : 99; // camera không chui lên trần
     camera.position.set(p.x + sin * flat * p.dist, Math.min(roof, Math.max(0.35, height + Math.sin(input.pitch) * p.dist)), p.z + cos * flat * p.dist);
     camera.lookAt(p.look.set(p.x, height, p.z));
+
+    // Trong quán, camera nhìn xuyên tường và kệ nằm giữa nó và nhân vật
+    const lens = camera as THREE.PerspectiveCamera, half = (lens.fov * Math.PI) / 360, down = Math.atan2(camera.position.y - height, flat * p.dist);
+    const floor = (camera.position.y / Math.sin(Math.max(0.05, down + half))) * Math.cos(half); // không cắt vào sàn
+    const gap = Math.max(0.44, Math.min(0.72, hit < 1 ? hit * zoom * flat - 0.03 : 0.72));
+    const near = inside ? Math.max(0.1, Math.min(p.dist - gap, floor * 0.97)) : 0.1;
+    if (Math.abs(near - lens.near) > 0.004) { lens.near = near; lens.updateProjectionMatrix(); }
   });
 
   return (

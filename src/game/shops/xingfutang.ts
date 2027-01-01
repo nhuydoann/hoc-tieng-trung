@@ -13,7 +13,7 @@ export function buildXingfutang() {
 
   k.shell(b, C, ["#3f3735", "#6d625c"], 0.5, "#e9c892", DEEP, "#5b3322");
   for (let x = 7.5; x < 15.6; x += 1.15) k.box(x, C - 0.14, 9, 0.1, 0.13, 7.6, "#3d2116"); // xà gỗ trên trần
-  for (const [x, z] of [[9, 7.6], [11.6, 7.6], [14.1, 7.6]]) { k.tube(x, C - 0.62, z, 0.008, 0.008, 0.5, "#2b1912", 6); k.ball(x, C - 0.78, z, 0.2, "#ff5a34", 0.84, 18, "glow"); k.tube(x, C - 0.64, z, 0.08, 0.08, 0.04, GOLD, 12); k.tube(x, C - 0.98, z, 0.08, 0.08, 0.04, GOLD, 12); k.tube(x, C - 1.16, z, 0.02, 0.035, 0.18, GOLD, 8); }
+  for (const [x, z] of [[10.3, 6.0], [12.6, 6.0]]) { k.tube(x, C - 0.62, z, 0.008, 0.008, 0.5, "#2b1912", 6); k.ball(x, C - 0.78, z, 0.2, "#ff5a34", 0.84, 18, "glow"); k.tube(x, C - 0.64, z, 0.08, 0.08, 0.04, GOLD, 12); k.tube(x, C - 0.98, z, 0.08, 0.08, 0.04, GOLD, 12); k.tube(x, C - 1.16, z, 0.02, 0.035, 0.18, GOLD, 8); }
   for (const x of [8, 10, 12, 14]) k.box(x, C - 0.04, 11.3, 0.9, 0.03, 0.22, "#ffe9bd", { bin: "glow" });
 
   // Cốc trà sữa đường đen
@@ -34,8 +34,8 @@ export function buildXingfutang() {
     k.box(9.1, H, Z + 0.06, 0.38, 0.1, 0.36, "#33313a", { r: 0.02 }); k.box(9.1, H + 0.1, Z + 0.12, 0.05, 0.14, 0.04, "#33313a"); k.box(9.1, H + 0.2, Z + 0.1, 0.36, 0.25, 0.04, "#26242c", { r: 0.012 });
     k.label("till", [9.1, H + 0.325, Z + 0.125], [0, 1], 0.32, 0.2, (c, w, h) => { c.fillStyle = "#123c5a"; c.fillRect(0, 0, w, h); c.fillStyle = "#ffd75e"; c.font = `800 ${h * 0.5}px Arial`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("$75", w / 2, h / 2); });
     k.text("點餐", [9.1, H + 0.325, Z + 0.075], [0, -1], 0.34, 0.2, RED, "#fff3cf");
-    k.add(new THREE.BoxGeometry(0.62, 0.02, 0.42), DEEP, [10.1, H + 0.06, z1 + 0.24], [0.22, 0, 0]);
-    k.label("list", [10.1, H + 0.085, z1 + 0.22], [0, -1], 0.56, 0.37, (c, w, h) => { c.fillStyle = "#fff6e0"; c.fillRect(0, 0, w, h); c.fillStyle = "#b5281c"; c.font = `900 ${h * 0.2}px ${FONT}`; c.textAlign = "center"; c.fillText("菜單", w / 2, h * 0.24); c.fillStyle = "#4a2618"; c.font = `700 ${h * 0.13}px ${FONT}`; ["珍珠奶茶", "紅茶拿鐵", "冬瓜茶"].forEach((t, i) => c.fillText(t, w / 2, h * (0.46 + i * 0.2))); }, 1.25);
+    k.add(new THREE.BoxGeometry(0.62, 0.02, 0.42), DEEP, [10.1, H + 0.07, z1 + 0.24], [-0.32, 0, 0]);
+    k.label("list", [10.1, H + 0.092, z1 + 0.235], [0, -1], 0.56, 0.37, (c, w, h) => { c.fillStyle = "#fff6e0"; c.fillRect(0, 0, w, h); c.fillStyle = "#b5281c"; c.font = `900 ${h * 0.2}px ${FONT}`; c.textAlign = "center"; c.fillText("菜單", w / 2, h * 0.24); c.fillStyle = "#4a2618"; c.font = `700 ${h * 0.13}px ${FONT}`; ["珍珠奶茶", "紅茶拿鐵", "冬瓜茶"].forEach((t, i) => c.fillText(t, w / 2, h * (0.46 + i * 0.2))); }, 1.25);
     [[11.0, "#f6e2c6"], [11.22, "#e9c39a"], [11.44, "#f6e2c6"], [11.66, "#cfe0b0"]].forEach(([x, c], i) => cup(x as number, H, z1 + 0.26 + (i % 2) * 0.1, c as string));
     k.box(11.33, H + 0.0, z1 + 0.31, 0.96, 0.012, 0.36, "#2b1912", { r: 0.005 });
     // Ống hút và khăn giấy

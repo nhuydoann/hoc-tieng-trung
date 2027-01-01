@@ -80,11 +80,14 @@ export function resolve(x: number, z: number): [number, number] {
   return [x, z];
 }
 
-// Camera lùi ra sau tới đâu thì chạm tường? Trả về 0..1
-export function sight(ax: number, az: number, bx: number, bz: number): number {
+// Trong quán: cả những kệ cao ngang người cũng có thể che nhân vật
+const tall = [...walls, ...Object.values(rooms).flatMap((r) => Object.values(r.pieces).filter((p) => p.h > 1.1 && p.h <= 2).map((p) => rect(p.rect)))];
+
+// Camera lùi ra sau tới đâu thì chạm vật cản? Trả về 0..1
+export function sight(ax: number, az: number, bx: number, bz: number, indoor = false): number {
   let t = 1;
   const dx = bx - ax, dz = bz - az;
-  for (const poly of walls)
+  for (const poly of indoor ? tall : walls)
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
       const [px, pz] = poly[j], ex = poly[i][0] - px, ez = poly[i][1] - pz;
       const det = dx * ez - dz * ex;
