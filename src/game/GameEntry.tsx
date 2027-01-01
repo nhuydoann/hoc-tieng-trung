@@ -20,7 +20,7 @@ export default function GameEntry() {
       <div className={s.card}>
         <p className={s.zh} lang="zh-TW">西門町</p>
         <p className={s.py}>Xīméndīng</p>
-        <p>Đi dạo khu phố đi bộ ở Đài Bắc. Đây là bản thử: có đường phố, cửa ga, cổng chào và nhân vật đi lại được.</p>
+        <p>Đi dạo khu phố đi bộ ở Đài Bắc. Đây là bản thử: đi dạo và ngắm biển hiệu. Các quán sẽ mở cửa ở bước sau.</p>
         <button className={s.start} onClick={() => setPlaying(true)}>
           <span lang="zh-TW">開始</span> Vào phố
         </button>

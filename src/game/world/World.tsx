@@ -2,6 +2,7 @@
 
 import Buildings from "./Buildings";
 import Exit6 from "./Exit6";
+import Far from "./Far";
 import Gate from "./Gate";
 import Ground from "./Ground";
 import Props from "./Props";
@@ -13,6 +14,7 @@ export default function World() {
       <Sky />
       <Ground />
       <Buildings />
+      <Far />
       <Exit6 />
       <Gate />
       <Props />
