@@ -3,7 +3,7 @@
 // Cột đèn, cây, cọc chắn, trụ quảng cáo, dây đèn và rào ở cuối đường.
 import { useMemo } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bollards, bounds, pillars, poles, trees } from "../../data/mapLayout";
 import Instanced, { place } from "./Instanced";
 import { FONT, glow, painted, seeded } from "./paint";
@@ -18,8 +18,10 @@ export default function Props() {
     const post = mergeGeometries([new THREE.BoxGeometry(0.24, 4.9, 0.24).translate(0, 2.45, 0), new THREE.CylinderGeometry(0.19, 0.24, 1.1, 14).translate(0, 0.55, 0), arm])!;
     const lamp = new THREE.BoxGeometry(1.1, 0.05, 0.17).translate(1.25, -0.14, 0).rotateZ(0.5).translate(0, 4.75, 0);
     const leaf = mergeGeometries(([[0, 5.3, 0, 1.35], [0.8, 4.75, 0.35, 0.95], [-0.72, 4.85, -0.4, 1.0], [0.1, 4.6, -0.8, 0.85], [-0.25, 4.6, 0.8, 0.85]] as const).map(([x, y, z, s]) => {
-      const b = new THREE.IcosahedronGeometry(s, 2), p = b.attributes.position;
-      for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7 + x * 9) * Math.sin(p.getY(i) * 6) + 0.05 * Math.cos(p.getZ(i) * 11); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.86, p.getZ(i) * k); }
+      const raw = new THREE.IcosahedronGeometry(s, 4);
+      raw.deleteAttribute("uv"); raw.deleteAttribute("normal");
+      const b = mergeVertices(raw, 1e-3), p = b.attributes.position;
+      for (let i = 0; i < p.count; i++) { const k = 1 + 0.1 * Math.sin(p.getX(i) * 6 + x * 9) * Math.sin(p.getY(i) * 5 + z) * Math.cos(p.getZ(i) * 5) + 0.03 * Math.cos(p.getZ(i) * 13 + p.getY(i) * 9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.86, p.getZ(i) * k); }
       b.computeVertexNormals();
       return b.translate(x, y, z);
     }))!;
@@ -64,7 +66,7 @@ export default function Props() {
     return {
       paint: new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#7a4a10", emissiveIntensity: 0.25 }),
       lamp: new THREE.MeshBasicMaterial({ color: "#fff0cf", toneMapped: false }),
-      pool: new THREE.MeshBasicMaterial({ map: spot, color: "#ffc98a", transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+      pool: new THREE.MeshBasicMaterial({ map: spot, color: "#ffbf73", transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
       leaf: new THREE.MeshLambertMaterial({ color: "#6faf5c", emissive: "#1d3a1c", emissiveIntensity: 0.6 }),
       trunk: new THREE.MeshLambertMaterial({ color: "#6b5346" }),
       dark: new THREE.MeshLambertMaterial({ color: "#35313d" }),

@@ -19,7 +19,7 @@ const turn = (from: number, to: number, k: number) => from + Math.atan2(Math.sin
 export default function Player({ onReady }: { onReady: () => void }) {
   const { scene } = useGLTF(MODEL, false, false);
   const root = useRef<THREE.Group>(null);
-  const s = useRef({ x: spawn.x, z: spawn.z, angle: Math.atan2(spawn.face[0], spawn.face[1]), speed: 0, phase: 0, time: 0, blink: 2, dist: 4.6, look: new THREE.Vector3() });
+  const s = useRef({ x: spawn.x, z: spawn.z, angle: Math.atan2(spawn.face[0], spawn.face[1]), speed: 0, phase: 0, time: 0, blink: 2, dist: 5.4, look: new THREE.Vector3() });
 
   const rig = useMemo(() => {
     const get = (name: string) => scene.getObjectByName(name) as THREE.Object3D;

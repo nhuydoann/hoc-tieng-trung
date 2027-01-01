@@ -3,8 +3,8 @@ export const input = {
   stick: { x: 0, y: 0 }, // cần gạt, từ -1 đến 1, y dương là đi tới
   keys: new Set<string>(),
   yaw: 0.74, // hướng camera quanh nhân vật
-  pitch: 0.24,
-  zoom: 4.6,
+  pitch: 0.09,
+  zoom: 5.4,
 };
 
 const MOVE: Record<string, [number, number]> = {

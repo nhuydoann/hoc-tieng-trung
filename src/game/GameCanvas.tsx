@@ -2,6 +2,7 @@
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
+import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { attach } from "./input";
 import Player, { playerAt } from "./player/Player";
@@ -44,7 +45,10 @@ export default function GameCanvas({ onExit }: { onExit: () => void }) {
 
   return (
     <div ref={frame} className={s.full}>
-      <Canvas flat={false} dpr={dpr} camera={{ fov: 55, near: 0.1, far: 260 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
+      <Canvas
+        dpr={dpr} camera={{ fov: 55, near: 0.1, far: 260 }} gl={{ antialias: true, powerPreference: "high-performance" }}
+        onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1.05; }}
+      >
         {/* Máy yếu thì tự giảm độ nét để vẫn mượt */}
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} flipflops={2} onFallback={() => setDpr(1)} />
         <Suspense fallback={null}>

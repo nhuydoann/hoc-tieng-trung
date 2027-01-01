@@ -235,7 +235,7 @@ const cut = (f: Field, grow: number, limit: Field): Field => (x, y, z) => smax(f
 
 pieces.push({ kind: "head", mesh: paint(surface(head, [-rx - 0.16, cy - ry - 0.08, -0.7], [rx + 0.16, cy + ry + 0.08, 0.7], 0.042), "head", skin, skinShade, everything, spots, pink) });
 pieces.push({ kind: "neck", mesh: paint(surface(neckSkin, [-0.16, 1.6, -0.16], [0.16, 2.2, 0.14], 0.03), "body", skin, skinShade, everything) });
-add("head", hair, [-0.72, cy - 0.5, -0.68], [0.72, cy + 0.74, 0.66], 0.024, "#4A2F27", "#22120F");
+add("head", hair, [-0.72, cy - 0.5, -0.68], [0.72, cy + 0.74, 0.66], 0.024, "#63402F", "#2E1913");
 const TEAL = "#3FB6A4", TEAL_DARK = "#1C6A66", TEAL_TRIM = "#2F9385", CREAM = "#FFF1DA", CREAM_DARK = "#C6A995";
 add("top", hoodie, [-0.74, 1.08, -0.42], [0.74, 2.08, 0.36], 0.022, TEAL, TEAL_DARK);
 add("top", cut(hoodieRaw, 0.006, (x, y) => Math.max(Math.abs(y - 1.182) - 0.05, Math.abs(x) - 0.4)), [-0.44, 1.08, -0.42], [0.44, 1.28, 0.42], 0.016, TEAL_TRIM, TEAL_DARK);

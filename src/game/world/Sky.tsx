@@ -20,8 +20,8 @@ export default function Sky() {
         <meshBasicMaterial map={map} side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
       </mesh>
       <fog attach="fog" args={[HAZE, 45, 190]} />
-      <hemisphereLight args={["#b9a8ff", "#8a5a52", 2.1]} />
-      <directionalLight position={[-30, 26, 34]} color="#ffb995" intensity={1.7} />
+      <hemisphereLight args={["#e3dcf6", "#b48a74", 2.5]} />
+      <directionalLight position={[-30, 26, 34]} color="#ffc9a3" intensity={1.9} />
     </>
   );
 }

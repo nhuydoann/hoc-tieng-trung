@@ -57,8 +57,7 @@ export default function Exit6() {
       ))}
       {[T1 + 0.12, (T1 + T2) / 2, T2 - 0.12].map((z) => (
         <group key={z}>
-          <mesh position={[S1 + 1, 1.42, z]} rotation-z={Math.atan2(FLOOR, 2)}><cylinderGeometry args={[0.035, 0.035, 2.2, 8]} /><meshLambertMaterial color="#c9c7d1" /></mesh>
-          <mesh position={[S1 + 1, 1.42, z]} rotation-z={Math.PI / 2 + Math.atan2(FLOOR, 2)}><cylinderGeometry args={[0.035, 0.035, 2.2, 8]} /><meshLambertMaterial color="#d6d4dd" /></mesh>
+          <mesh position={[S1 + 1, 1.42, z]} rotation-z={Math.atan2(FLOOR, 2) - Math.PI / 2}><cylinderGeometry args={[0.035, 0.035, 2.2, 8]} /><meshLambertMaterial color="#d6d4dd" /></mesh>
           {[0.1, 1, 1.9].map((x) => <mesh key={x} position={[S1 + x, 0.48 + (x * FLOOR) / 2, z]}><cylinderGeometry args={[0.03, 0.03, 0.96, 8]} /><meshLambertMaterial color="#c9c7d1" /></mesh>)}
         </group>
       ))}

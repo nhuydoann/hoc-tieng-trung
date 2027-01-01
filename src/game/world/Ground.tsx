@@ -2,21 +2,24 @@
 
 import { useMemo } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rainbow } from "../../data/mapLayout";
 import { FONT, grains, painted, seeded, slabs } from "./paint";
 
 type Rect = [number, number, number, number]; // x1, z1, x2, z2
 
-// Một mảng đất phẳng. tile = hoa văn lặp lại sau mỗi bao nhiêu mét
-function Patch({ rect: [x1, z1, x2, z2], map, tile, color = "#ffffff", layer = 0 }: { rect: Rect; map?: THREE.Texture; tile?: number; color?: string; layer?: number }) {
+// Các mảng đất phẳng cùng hoa văn, gộp lại vẽ một lượt. tile = hoa văn lặp lại sau mỗi bao nhiêu mét
+function Patch({ rects, map, tile, color = "#ffffff", layer = 0 }: { rects: Rect[]; map?: THREE.Texture; tile?: number; color?: string; layer?: number }) {
+  const key = JSON.stringify(rects);
   const geometry = useMemo(() => {
-    const g = new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2).translate((x1 + x2) / 2, layer * 0.006, (z1 + z2) / 2);
+    const g = mergeGeometries((JSON.parse(key) as Rect[]).map(([x1, z1, x2, z2]) =>
+      new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2).translate((x1 + x2) / 2, layer * 0.006, (z1 + z2) / 2)))!;
     if (tile) {
       const p = g.attributes.position, uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / tile, -p.getZ(i) / tile);
     }
     return g;
-  }, [x1, z1, x2, z2, tile, layer]);
+  }, [key, tile, layer]);
   return (
     <mesh geometry={geometry}>
       <meshLambertMaterial map={map} color={color} polygonOffset={layer > 0} polygonOffsetFactor={-layer} polygonOffsetUnits={-layer * 2} />
@@ -55,30 +58,24 @@ export default function Ground() {
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.05}><planeGeometry args={[320, 320]} /><meshLambertMaterial color="#2c2938" /></mesh>
-      {/* Phố Hanzhong, phố Emei, hẻm */}
-      <Patch rect={[-6, 9, 6, 50]} map={t.street} tile={4} />
-      <Patch rect={[-6, -50, 6, -9]} map={t.street} tile={4} />
-      <Patch rect={[-50, -5, -11, 5]} map={t.street} tile={4} />
-      <Patch rect={[11, -5, 50, 5]} map={t.street} tile={4} />
-      <Patch rect={[16, 5, 20, 50]} map={t.asphalt} tile={5} />
+      {/* Phố Hanzhong và phố Emei */}
+      <Patch rects={[[-6, 9, 6, 50], [-6, -50, 6, -9], [-50, -5, -11, 5], [11, -5, 50, 5]]} map={t.street} tile={4} />
+      {/* Hẻm và đường xe chạy */}
+      <Patch rects={[[16, 5, 20, 50], [-80, 72, 80, 92]]} map={t.asphalt} tile={5} />
+      <Patch rects={[[-6, 50, 6, 72]]} map={t.asphalt} tile={5} layer={1} />
       {/* Ngã tư nền hạt đá với các vòng cung */}
-      <Patch rect={[-11, -9, 11, 9]} map={t.terrazzo} tile={3} />
+      <Patch rects={[[-11, -9, 11, 9]]} map={t.terrazzo} tile={3} />
       {[4.2, 7.6].map((r) => (
         <mesh key={r} rotation-x={-Math.PI / 2} position-y={0.008}><ringGeometry args={[r, r + 0.16, 72]} /><meshLambertMaterial color="#b9b4bf" polygonOffset polygonOffsetFactor={-1} /></mesh>
       ))}
       {/* Viền đá sáng chạy dọc hai bên và các ô bàn cờ */}
-      {([[-3.9, 10, -3.3, 48.4], [3.3, 10, 3.9, 48.4], [-3.9, -44, -3.3, -10], [3.3, -44, 3.9, -10], [-50, -3.2, -12, -2.7], [-50, 2.7, -12, 3.2], [12, -3.2, 50, -2.7], [12, 2.7, 50, 3.2]] as Rect[]).map((r) => <Patch key={r.join()} rect={r} map={t.granite} tile={2} layer={1} />)}
-      {checks.map((r) => <Patch key={r.join()} rect={r} map={t.granite} tile={2} layer={1} />)}
-      {/* Quảng trường trước ga và mặt đường xe chạy */}
-      <Patch rect={[-9, 50, 62, 72]} map={t.plaza} tile={4.5} />
-      <Patch rect={[-6, 50, 6, 72]} map={t.asphalt} tile={5} layer={1} />
-      <Patch rect={[-80, 72, 80, 92]} map={t.asphalt} tile={5} />
-      <Patch rect={[-80, 92, 80, 112]} map={t.plaza} tile={4.5} color="#9c96a6" />
-      <Patch rect={rainbow.rect as Rect} map={t.rainbow} layer={3} />
-      {Array.from({ length: 8 }, (_, i) => <Patch key={i} rect={[-5.6 + i * 1.45, 67.5, -4.85 + i * 1.45, 71.3]} color="#e9e5ee" layer={2} />)}
-      {Array.from({ length: 27 }, (_, i) => <Patch key={i} rect={[-78 + i * 6, 81.9, -75 + i * 6, 82.1]} color="#e9e5ee" layer={1} />)}
-      <Patch rect={[8, 53.6, 34, 54.2]} map={t.guide} tile={0.6} layer={1} />
-      <Patch rect={[10.2, 54.2, 10.8, 62]} map={t.guide} tile={0.6} layer={1} />
+      <Patch rects={[[-3.9, 10, -3.3, 48.4], [3.3, 10, 3.9, 48.4], [-3.9, -44, -3.3, -10], [3.3, -44, 3.9, -10], [-50, -3.2, -12, -2.7], [-50, 2.7, -12, 3.2], [12, -3.2, 50, -2.7], [12, 2.7, 50, 3.2], ...checks]} map={t.granite} tile={2} layer={1} />
+      {/* Quảng trường trước ga và vỉa hè bên kia đường */}
+      <Patch rects={[[-9, 50, 62, 72], [-80, 92, 80, 112]]} map={t.plaza} tile={3.4} />
+      <Patch rects={[rainbow.rect as Rect]} map={t.rainbow} layer={3} />
+      <Patch rects={Array.from({ length: 8 }, (_, i): Rect => [-5.6 + i * 1.45, 67.5, -4.85 + i * 1.45, 71.3])} color="#e9e5ee" layer={2} />
+      <Patch rects={Array.from({ length: 27 }, (_, i): Rect => [-78 + i * 6, 81.9, -75 + i * 6, 82.1])} color="#e9e5ee" layer={1} />
+      <Patch rects={[[8, 53.6, 34, 54.2], [10.2, 54.2, 10.8, 62]]} map={t.guide} tile={0.6} layer={1} />
     </group>
   );
 }
