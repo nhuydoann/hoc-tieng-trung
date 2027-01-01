@@ -83,7 +83,7 @@ export default function People({ onLost }: { onLost: () => void }) {
 
   useEffect(() => { for (const p of people) crowd.set(p.id, p.body); return () => { crowd.clear(); talk.id = null; }; }, [people]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const dt = Math.min(delta, 0.05), now = performance.now(), out = playerAt.room === null;
     people.forEach((p, n) => {
       const { body, st, b } = p, px = playerAt.x - body.x, pz = playerAt.z - body.z, d = Math.hypot(px, pz), toPlayer = Math.atan2(px, pz), talking = talk.id === p.id;
@@ -104,7 +104,8 @@ export default function People({ onLost }: { onLost: () => void }) {
       } else st.angle = turn(st.angle, talking || (d < 3.2 && p.body.room === playerAt.room) ? p.rest + Math.max(-0.7, Math.min(0.7, gap(p.rest, toPlayer))) : p.rest, 1 - Math.exp(-4 * dt));
 
       const see = p.keeper ? (body.room ? playerAt.room === body.room || (out && d < 13) : out && d < 45) : d < (out ? 48 : 18);
-      body.shown = see; p.group.visible = see;
+      body.shown = see;
+      p.group.visible = see && Math.hypot(camera.position.x - body.x, camera.position.z - body.z) > 0.75; // sát ống kính quá thì ẩn đi cho khỏi che màn hình
       blob.x.makeScale(see ? 1 : 0, 1, see ? 1 : 0).setPosition(body.x, 0.031, body.z);
       shade.current?.setMatrixAt(n, blob.x);
       if (!see) { st.met = false; return; }
