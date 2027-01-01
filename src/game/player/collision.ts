@@ -51,6 +51,8 @@ const rounds: [number, number, number][] = [
   ...bollards.map((p): [number, number, number] => [p[0], p[1], 0.2]),
 ];
 
+const tall = rounds.slice(0, poles.length + pillars.length + trees.length); // cọc thấp không che camera
+
 // Đẩy nhân vật ra khỏi vật cản, nhờ vậy đi sát tường thì trượt dọc theo tường
 export function resolve(x: number, z: number): [number, number] {
   for (let pass = 0; pass < 3; pass++) {
@@ -94,7 +96,7 @@ export function sight(ax: number, az: number, bx: number, bz: number): number {
     }
   // Thân cây, cột đèn nằm ngay trước ống kính: đưa camera lên phía trước nó
   const L = Math.hypot(dx, dz) || 1;
-  for (const [ox, oz, r] of rounds) {
+  for (const [ox, oz, r] of tall) {
     const along = ((ox - ax) * dx + (oz - az) * dz) / L, off = Math.abs((ox - ax) * dz - (oz - az) * dx) / L, u = (along - r - 0.15) / L;
     if (off < r + 0.12 && u > 0.5 && u < t) t = u;
   }
