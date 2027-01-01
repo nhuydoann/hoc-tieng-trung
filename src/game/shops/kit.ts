@@ -7,6 +7,7 @@ import { Pile, Sheet, tone, type V3 } from "../world/facade/build";
 import { signboard } from "../world/facade/draw";
 
 type Bin = "matte" | "glow" | "glass";
+const SMALL = 0.24; // món nhỏ hơn mức này (mét) chỉ vẽ khi đứng gần quán
 type Draw = (c: CanvasRenderingContext2D, w: number, h: number) => void;
 
 class Heap {
@@ -21,13 +22,15 @@ class Heap {
 }
 
 export class Kit {
-  heaps: Record<Bin, Heap> = { matte: new Heap(), glow: new Heap(), glass: new Heap() };
+  heaps: Record<Bin | "fine", Heap> = { matte: new Heap(), fine: new Heap(), glow: new Heap(), glass: new Heap() };
   labels = new Pile(); sheet = new Sheet(); top = "#ffffff"; // màu trần
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler();
 
   add(g: THREE.BufferGeometry, color: string, at: V3, turn: V3 = [0, 0, 0], bin: Bin = "matte") {
-    const heap = this.heaps[bin], base = heap.pos.length / 3, c = tone(color);
     g.applyMatrix4(this.m.compose(new THREE.Vector3(...at), this.q.setFromEuler(this.e.set(...turn)), new THREE.Vector3(1, 1, 1)));
+    g.computeBoundingBox();
+    const size = g.boundingBox!.getSize(new THREE.Vector3()), fine = bin === "matte" && Math.max(size.x, size.y, size.z) < SMALL;
+    const heap = this.heaps[fine ? "fine" : bin], base = heap.pos.length / 3, c = tone(color);
     const p = g.attributes.position, n = g.attributes.normal;
     for (let i = 0; i < p.count; i++) {
       heap.pos.push(p.getX(i), p.getY(i), p.getZ(i));
@@ -50,7 +53,7 @@ export class Kit {
     this.add(new THREE.CylinderGeometry(top, bottom, h, seg), color, [x, y + h / 2, z], undefined, bin);
   }
   ball(x: number, y: number, z: number, r: number, color: string, flat = 1, seg = 14, bin?: Bin) {
-    this.add(new THREE.SphereGeometry(r, seg, Math.max(6, Math.round(seg * 0.7))).scale(1, flat, 1), color, [x, y, z], undefined, bin);
+    this.add(new THREE.SphereGeometry(r, seg, Math.max(4, Math.round(seg * 0.7))).scale(1, flat, 1), color, [x, y, z], undefined, bin);
   }
   ring(x: number, y: number, z: number, r: number, thick: number, color: string, turn: V3 = [Math.PI / 2, 0, 0]) {
     this.add(new THREE.TorusGeometry(r, thick, 8, 24), color, [x, y, z], turn);
@@ -104,7 +107,7 @@ export class Kit {
 
   finish(size: number) {
     const map = this.sheet.finish(size, size, 320);
-    return { matte: this.heaps.matte.geometry(), glow: this.heaps.glow.geometry(), glass: this.heaps.glass.geometry(), labels: this.labels.geometry(), map, top: this.top };
+    return { matte: this.heaps.matte.geometry(), fine: this.heaps.fine.geometry(), glow: this.heaps.glow.geometry(), glass: this.heaps.glass.geometry(), labels: this.labels.geometry(), map, top: this.top };
   }
 }
 export type Built = ReturnType<Kit["finish"]>;

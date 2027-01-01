@@ -12,15 +12,16 @@ const COATS = ["#f6b8c8", "#9ed8cf", "#ffd76b", "#b9a4ea", "#f7f1e6", "#8cc4f0",
 
 // Một bé đồ chơi cao khoảng 1.75 × s mét, mặt quay theo hướng face (radian)
 function toy(k: Kit, x: number, y: number, z: number, s: number, kind: Kind, coat: string, shirt: string, face: number, seg = 10) {
+  const tiny = s < 0.25, limb = tiny ? 6 : seg; // bé xíu trên kệ thì làm đơn giản
   const fx = Math.sin(face), fz = Math.cos(face), at = (r: number, f: number): [number, number] => [x + (fz * r + fx * f) * s, z + (-fx * r + fz * f) * s];
   const ball = (r: number, h: number, f: number, size: number, c: string, flat = 1, g = seg) => { const [a, b] = at(r, f); k.ball(a, y + h * s, b, size * s, c, flat, g); };
-  for (const q of [-1, 1]) { ball(q * 0.17, 0.09, 0.05, 0.14, coat, 0.7); ball(q * 0.36, 0.5, 0.06, 0.11, coat); }
-  ball(0, 0.42, 0, 0.33, shirt, 1.08); ball(0, 1.12, 0, 0.5, coat, 0.92, seg + 4); ball(0, 0.98, 0.34, 0.17, "#fffaf2", 0.75);
-  for (const q of [-1, 1]) { ball(q * 0.2, 1.12, 0.43, 0.062, "#2a1c1c", 1.25, 8); ball(q * 0.215, 1.15, 0.485, 0.02, "#ffffff", 1, 6); ball(q * 0.33, 0.99, 0.35, 0.06, "#ff9aa8", 0.6, 7); }
-  ball(0, 1.03, 0.505, 0.035, "#6b3a34", 0.7, 7);
-  if (kind === "bear") for (const q of [-1, 1]) ball(q * 0.34, 1.5, 0, 0.16, coat);
+  for (const q of [-1, 1]) { ball(q * 0.17, 0.09, 0.05, 0.14, coat, 0.7, limb); ball(q * 0.36, 0.5, 0.06, 0.11, coat, 1, limb); }
+  ball(0, 0.42, 0, 0.33, shirt, 1.08); ball(0, 1.12, 0, 0.5, coat, 0.92, seg + 2); ball(0, 0.98, 0.34, 0.17, "#fffaf2", 0.75, limb);
+  for (const q of [-1, 1]) { ball(q * 0.2, 1.12, 0.43, 0.062, "#2a1c1c", 1.25, tiny ? 5 : 8); if (!tiny) ball(q * 0.215, 1.15, 0.485, 0.02, "#ffffff", 1, 6); if (!tiny) ball(q * 0.33, 0.99, 0.35, 0.06, "#ff9aa8", 0.6, 7); }
+  ball(0, 1.03, 0.505, 0.035, "#6b3a34", 0.7, 5);
+  if (kind === "bear") for (const q of [-1, 1]) ball(q * 0.34, 1.5, 0, 0.16, coat, 1, limb);
   if (kind === "cat") for (const q of [-1, 1]) { const [a, b] = at(q * 0.3, 0); k.add(new THREE.ConeGeometry(0.17 * s, 0.32 * s, 5), coat, [a, y + 1.58 * s, b], [0, face, -q * 0.3]); }
-  if (kind === "bunny") for (const q of [-1, 1]) { const [a, b] = at(q * 0.2, 0); k.add(new THREE.SphereGeometry(0.13 * s, seg, 8).scale(1, 2.6, 0.6), coat, [a, y + 1.82 * s, b], [0, face, -q * 0.16]); }
+  if (kind === "bunny") for (const q of [-1, 1]) { const [a, b] = at(q * 0.2, 0); k.add(new THREE.SphereGeometry(0.13 * s, seg, 6).scale(1, 2.6, 0.6), coat, [a, y + 1.82 * s, b], [0, face, -q * 0.16]); }
   if (kind === "sprout") { k.tube(x, y + 1.55 * s, z, 0.022 * s, 0.03 * s, 0.2 * s, "#4f9a4a", 6); for (const q of [-1, 1]) { const [a, b] = at(q * 0.13, 0); k.add(new THREE.SphereGeometry(0.15 * s, seg, 6).scale(1, 0.3, 0.6), "#6fc25f", [a, y + 1.77 * s, b], [0, face, q * 0.4]); } }
   if (kind === "boba") { k.tube(x, y + 1.5 * s, z, 0.3 * s, 0.22 * s, 0.42 * s, "#f3dcc0", 14); k.tube(x, y + 1.5 * s, z, 0.25 * s, 0.225 * s, 0.1 * s, "#3a1a10", 14); k.tube(x, y + 1.92 * s, z, 0.32 * s, 0.32 * s, 0.03 * s, "#ffffff", 14); k.tube(x + 0.06 * s, y + 1.9 * s, z, 0.035 * s, 0.035 * s, 0.34 * s, "#e2402f", 7); }
 }
@@ -32,7 +33,7 @@ export function buildPopmart(): Interior {
   const SERIES = [["#e0393e", "#ffe3c2"], ["#3f8fd6", "#fff1b8"], ["#f29ab5", "#fffaf0"], ["#3fae8f", "#ffe08a"], ["#8f74d8", "#ffd6e6"], ["#f2a12e", "#fff6e0"]] as const;
 
   k.shell(b, C, ["#cdbfae", "#f1e7d8"], 0.8, "#fbeadf", RED, WHITE);
-  for (let x = -16.8; x < -7; x += 2.4) for (const z of [7.4, 10.4, 13.4]) { if (x - z > -14.5 && z < 9) continue; k.ring(x, C - 0.06, z, 0.42, 0.035, YELLOW); k.tube(x, C - 0.05, z, 0.4, 0.4, 0.03, "#fff3d6", 24, "glow"); }
+  for (let x = -16.8; x < -7; x += 2.4) for (const z of [7.4, 10.4, 13.4]) { if (x - z > -16.9) continue; // ngoài góc vát k.ring(x, C - 0.06, z, 0.42, 0.035, YELLOW); k.tube(x, C - 0.05, z, 0.4, 0.4, 0.03, "#fff3d6", 24, "glow"); }
 
   // Hộp mù: hộp giấy có ô cửa sổ và hình bé đồ chơi
   const blind = (x: number, y: number, z: number, n: [number, number], series: number, s = 1) => {

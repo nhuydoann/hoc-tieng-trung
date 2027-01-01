@@ -16,7 +16,8 @@ import { buildSeven } from "./seven";
 import { buildTiantianli, POTS } from "./tiantianli";
 import { buildXingfutang, WOK } from "./xingfutang";
 
-const SEE = 42; // xa hơn mức này (mét) thì không vẽ đồ bên trong, cho nhẹ máy
+const SEE = 42; // xa hơn mức này (mét) thì không vẽ bên trong quán
+const NEAR = 13; // xa hơn mức này thì bỏ các món nhỏ
 
 // Đoạn thẳng từ nhân vật tới camera có đi qua chỗ đặt kệ không
 function covers([x1, z1, x2, z2]: readonly number[], ax: number, az: number, bx: number, bz: number) {
@@ -31,24 +32,25 @@ function covers([x1, z1, x2, z2]: readonly number[], ax: number, az: number, bx:
 }
 
 // Kệ giữa quán: tự mờ đi khi che mất nhân vật
-function Shelf({ rect, built }: InteriorParts["see"][number]) {
-  const fade = useRef(1);
+function Shelf({ rect, built, close }: InteriorParts["see"][number] & { close: () => boolean }) {
+  const fade = useRef(1), fine = useRef<THREE.Mesh>(null);
   const m = useMemo(() => ({
     matte: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }),
     labels: new THREE.MeshBasicMaterial({ map: built.map, vertexColors: true, transparent: true }),
   }), [built]);
   useFrame(({ camera }, dt) => {
+    if (fine.current) fine.current.visible = close();
     const hide = playerAt.room !== null && covers(rect, playerAt.x, playerAt.z, camera.position.x, camera.position.z);
     fade.current += ((hide ? 0.1 : 1) - fade.current) * (1 - Math.exp(-12 * Math.min(dt, 0.05)));
     if (!hide && fade.current > 0.97) fade.current = 1;
     for (const x of [m.matte, m.labels]) { x.opacity = fade.current; x.depthWrite = fade.current > 0.6; }
   });
-  return <><mesh geometry={built.matte} material={m.matte} /><mesh geometry={built.labels} material={m.labels} /></>;
+  return <><mesh geometry={built.matte} material={m.matte} /><mesh ref={fine} geometry={built.fine} material={m.matte} /><mesh geometry={built.labels} material={m.labels} /></>;
 }
 
 function Interior({ id, build }: { id: string; build: () => InteriorParts }) {
   const shop = buildings.find((b) => b.id === id)!, door = shop.door!;
-  const group = useRef<THREE.Group>(null), attic = useRef<THREE.Mesh>(null);
+  const group = useRef<THREE.Group>(null), fine = useRef<THREE.Mesh>(null), attic = useRef<THREE.Mesh>(null);
   const { base, see } = useMemo(build, [build]);
   const m = useMemo(() => ({
     matte: new THREE.MeshBasicMaterial({ vertexColors: true }),
@@ -62,7 +64,9 @@ function Interior({ id, build }: { id: string; build: () => InteriorParts }) {
     const xs = shop.poly.map((p) => p[0]), zs = shop.poly.map((p) => p[1]), c = rooms[id].ceiling, x1 = Math.min(...xs), x2 = Math.max(...xs), z1 = Math.min(...zs), z2 = Math.max(...zs);
     return new THREE.BoxGeometry(x2 - x1 - 0.1, 4, z2 - z1 - 0.1).translate((x1 + x2) / 2, c + 2.02, (z1 + z2) / 2);
   }, [shop, id]);
+  const close = () => playerAt.room === id || Math.hypot(playerAt.x - door.x, playerAt.z - door.z) < NEAR;
   useFrame(() => {
+    if (fine.current) fine.current.visible = close();
     if (group.current) group.current.visible = Math.hypot(playerAt.x - door.x, playerAt.z - door.z) < SEE;
     if (attic.current) attic.current.visible = playerAt.room === id;
   });
@@ -70,10 +74,11 @@ function Interior({ id, build }: { id: string; build: () => InteriorParts }) {
     <>
       <group ref={group}>
         <mesh geometry={base.matte} material={m.matte} />
+        <mesh ref={fine} geometry={base.fine} material={m.matte} />
         <mesh geometry={base.glow} material={m.glow} />
         <mesh geometry={base.labels} material={m.labels} />
         <mesh geometry={base.glass} material={m.glass} renderOrder={1} />
-        {see.map((s) => <Shelf key={s.rect.join()} {...s} />)}
+        {see.map((s) => <Shelf key={s.rect.join()} {...s} close={close} />)}
       </group>
       <mesh ref={attic} geometry={lid} material={m.attic} visible={false} />
       <AutoDoor shop={shop} />
