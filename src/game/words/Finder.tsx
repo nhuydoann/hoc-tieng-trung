@@ -59,7 +59,7 @@ export default function Finder({ onOpen, onTalk, onNear }: { onOpen: (id: string
       const el = dots.get(s.id);
       const here = s.outside ? playerAt.room === null : playerAt.room === s.place;
       const dx = Math.max(s.box.min.x - playerAt.x, 0, playerAt.x - s.box.max.x), dz = Math.max(s.box.min.z - playerAt.z, 0, playerAt.z - s.box.max.z), d = Math.hypot(dx, dz);
-      let show = here && d < s.see;
+      let show = here && d < s.see && !talk.id;
       if (show) {
         t.v.copy(s.dot).project(camera);
         show = t.v.z < 1 && Math.abs(t.v.x) < 0.97 && Math.abs(t.v.y) < 0.95;

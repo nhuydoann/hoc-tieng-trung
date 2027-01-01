@@ -62,7 +62,7 @@ export default function Player({ onReady }: { onReady: () => void }) {
     if (who && amount <= 0.05) {
       const a = Math.atan2(who.x - p.x, who.z - p.z);
       p.angle = turn(p.angle, a, 1 - Math.exp(-9 * dt));
-      if (performance.now() - talk.since < 1300) { input.yaw = turn(input.yaw, a + Math.PI + 0.55, 1 - Math.exp(-6 * dt)); input.pitch += (0.06 - input.pitch) * (1 - Math.exp(-6 * dt)); }
+      if (performance.now() - talk.since < 1300) { input.yaw = turn(input.yaw, a + Math.PI + 0.78, 1 - Math.exp(-6 * dt)); input.pitch += (0.06 - input.pitch) * (1 - Math.exp(-6 * dt)); }
     }
     p.speed += (Math.min(1, moved / dt / SPEED) - p.speed) * (1 - Math.exp(-10 * dt));
     p.run += (Math.max(0, Math.min(1, (moved / dt - SPEED) / (RUN - SPEED))) - p.run) * (1 - Math.exp(-9 * dt));
