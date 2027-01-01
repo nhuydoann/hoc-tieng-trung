@@ -29,6 +29,7 @@ export function assemble() {
   const wall = Object.fromEntries(WALLS.map((w) => [w, new Pile()])) as Record<Wall, Pile>;
   const solid = new Pile(), light = new Pile(), signs = new Pile(), pictures = new Pile(), halo = new Pile(), roof = new Pile();
   const signSheet = new Sheet(), artSheet = new Sheet();
+  let wallArt = 0;
   const bulbs: number[] = [], lanterns: V3[] = [], tanks: V3[] = [];
   const screens: { name: "mall" | "clock" | "tower"; at: V3; turn: number; w: number; h: number }[] = [];
 
@@ -182,7 +183,7 @@ export function assemble() {
         for (let u = 2; u < f.L - 1.5; u += 6.5) { // cửa sau, ống nước, tranh phun sơn
           f.box(solid, u - 0.5, u + 0.5, 0, 2.15, 0, 0.08, tone(["#4f6d78", "#7a4b3d", "#5c5a68"][Math.floor(r() * 3)]));
           f.box(solid, u + 1.5, u + 1.62, 0, H, 0.02, 0.14, tone("#a9a5b0"));
-          if (u + 5.6 < f.L && r() < 0.75) paste(signs, signSheet, `graf${Math.floor(u) % 4}`, f.at(u + 3.6, 1.35, 0.03), f.n, 2.9, 1.5, 0.6, graffiti(Math.floor(u) % 4));
+          if (u + 5.6 < f.L && r() < 0.5) { const k = wallArt++ % 4; paste(signs, signSheet, `graf${k}`, f.at(u + 3.6, 1.35, 0.03), f.n, 2.9, 1.5, 0.6, graffiti(k)); }
         }
         continue;
       }

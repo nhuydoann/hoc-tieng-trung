@@ -15,8 +15,8 @@ export function signboard(s: Sign, vertical: boolean) {
     c.strokeRect(m * 0.06, m * 0.06, w - m * 0.12, h - m * 0.12); c.globalAlpha = 1;
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = s.fg;
     const write = (t: string, x: number, y: number, size: number) => {
-      c.font = `900 ${size}px ${SANS}`;
-      if (s.neon) { c.shadowBlur = size * 0.28; c.lineWidth = size * 0.05; c.strokeStyle = s.fg; c.fillText(t, x, y); c.shadowBlur = size * 0.1; c.fillStyle = "#fffdf5"; c.fillText(t, x, y); c.fillStyle = s.fg; c.strokeText(t, x, y); }
+      c.font = `${s.neon ? 700 : 900} ${size}px ${SANS}`;
+      if (s.neon) { c.fillStyle = s.fg; c.shadowColor = s.fg; c.shadowBlur = size * 0.2; c.fillText(t, x, y); c.shadowBlur = 0; c.globalAlpha = 0.5; c.fillStyle = "#ffffff"; c.fillText(t, x, y); c.globalAlpha = 1; }
       else c.fillText(t, x, y);
     };
     if (vertical) {
