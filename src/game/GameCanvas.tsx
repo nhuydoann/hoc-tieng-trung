@@ -1,0 +1,64 @@
+"use client";
+
+import { Canvas, useFrame } from "@react-three/fiber";
+import { PerformanceMonitor } from "@react-three/drei";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { attach } from "./input";
+import Player, { playerAt } from "./player/Player";
+import Joystick from "./ui/Joystick";
+import { placeAt, type Place } from "./ui/places";
+import World from "./world/World";
+import s from "./game.module.css";
+
+// Báo cho phần chữ trên màn hình: đang ở đâu, máy chạy bao nhiêu hình mỗi giây
+function Report({ onPlace, onFps }: { onPlace: (p: Place) => void; onFps: (n: number) => void }) {
+  const t = useRef({ time: 0, frames: 0 });
+  useFrame((_, delta) => {
+    t.current.time += delta;
+    t.current.frames++;
+    if (t.current.time < 0.5) return;
+    onFps(Math.round(t.current.frames / t.current.time));
+    onPlace(placeAt(playerAt.x, playerAt.z));
+    t.current = { time: 0, frames: 0 };
+  });
+  return null;
+}
+
+export default function GameCanvas({ onExit }: { onExit: () => void }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [dpr, setDpr] = useState(1.5);
+  const [fps, setFps] = useState(0);
+  const [place, setPlace] = useState<Place>(placeAt(playerAt.x, playerAt.z));
+  const [hint, setHint] = useState(true);
+  const done = useCallback(() => setReady(true), []);
+
+  useEffect(() => {
+    const el = frame.current!;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const detach = attach(el);
+    const timer = setTimeout(() => setHint(false), 12000);
+    return () => { detach(); clearTimeout(timer); document.body.style.overflow = overflow; };
+  }, []);
+
+  return (
+    <div ref={frame} className={s.full}>
+      <Canvas flat={false} dpr={dpr} camera={{ fov: 55, near: 0.1, far: 260 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
+        {/* Máy yếu thì tự giảm độ nét để vẫn mượt */}
+        <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} flipflops={2} onFallback={() => setDpr(1)} />
+        <Suspense fallback={null}>
+          <World />
+          <Player onReady={done} />
+          <Report onPlace={setPlace} onFps={setFps} />
+        </Suspense>
+      </Canvas>
+      {!ready && <p className={s.loading}>Đang mở phố…</p>}
+      <button data-ui className={s.button} onClick={onExit}><span lang="zh-TW">離開</span> Thoát</button>
+      {ready && <div className={s.place} aria-live="polite"><b lang="zh-TW">{place.zh}</b><span>{place.py} · {place.vi}</span></div>}
+      {ready && <div className={s.fps}>{fps} hình/giây</div>}
+      {ready && hint && <p className={s.hint}>Gạt nút tròn để đi. Kéo một ngón để nhìn quanh, chụm hai ngón để lại gần hoặc ra xa.</p>}
+      <Joystick />
+    </div>
+  );
+}
