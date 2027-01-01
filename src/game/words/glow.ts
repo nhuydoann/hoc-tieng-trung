@@ -10,7 +10,7 @@ function patch(this: THREE.Material, shader: { uniforms: Record<string, { value:
     .replace("#include <project_vertex>", "#include <project_vertex>\nvec4 hotAt = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nhotAt = instanceMatrix * hotAt;\n#endif\nvHot = (modelMatrix * hotAt).xyz;");
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vHot;\nuniform vec3 uHotMin, uHotMax;\nuniform float uHot;")
-    .replace("#include <opaque_fragment>", "#include <opaque_fragment>\nvec3 hotIn = step(uHotMin, vHot) * step(vHot, uHotMax);\ngl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 1.25 + vec3(0.46, 0.31, 0.05), hotIn.x * hotIn.y * hotIn.z * uHot);");
+    .replace("#include <opaque_fragment>", "#include <opaque_fragment>\nvec3 hotIn = step(uHotMin, vHot) * step(vHot, uHotMax);\ngl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 1.1 + vec3(0.95, 0.62, 0.08), hotIn.x * hotIn.y * hotIn.z * uHot);");
 }
 
 export function glowable(scene: THREE.Object3D) {

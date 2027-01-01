@@ -58,6 +58,7 @@ export default function WordLayer({ open, setOpen }: { open: string | null; setO
     return next;
   }), []);
   useEffect(warmUp, []);
+  useEffect(() => { focus.open = open; return () => { focus.open = null; }; }, [open]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.repeat) return;

@@ -61,12 +61,13 @@ export default function Finder({ onOpen }: { onOpen: (id: string) => void }) {
           const ahead = (ex * t.f.x + ez * t.f.z) / (el2 * fl), side = Math.abs(t.v.x);
           const value = d + (1 - ahead) * 1.2 + side * 1.1 + (s.id === t.on ? -0.25 : 0); // ưu tiên món ở giữa màn hình, và đỡ nhảy qua lại
           found.push([value, s.id]);
-          if (d < s.reach && ahead > 0.1 && value < score) { score = value; best = s.id; }
+          if (d < s.reach && ahead > 0.1 && side < 0.86 && value < score) { score = value; best = s.id; }
         }
       }
       if (t.shown.get(s.id) !== show) { t.shown.set(s.id, show); if (el) el.style.display = show ? "" : "none"; }
     }
     if (input.mouse) best = pick(input.mouse.x, input.mouse.y) ?? best;
+    if (focus.open) best = t.shown.get(focus.open) ? focus.open : null; // đang mở thẻ thì chỉ món đó sáng
     found.sort((a, b) => a[0] - b[0]); order.length = 0; for (const f of found) order.push(f[1]);
     if (best !== t.on) {
       if (t.on) dots.get(t.on)?.removeAttribute("data-on");
@@ -74,7 +75,7 @@ export default function Finder({ onOpen }: { onOpen: (id: string) => void }) {
       t.on = focus.id = best;
       gl.domElement.style.cursor = input.mouse && best ? "pointer" : "";
     }
-    hot.uHot.value = best ? 0.42 + 0.24 * Math.sin(clock.elapsedTime * 4.5) : 0;
+    hot.uHot.value = best ? 0.58 + 0.24 * Math.sin(clock.elapsedTime * 4.5) : 0;
   });
   return null;
 }

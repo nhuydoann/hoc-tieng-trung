@@ -3,7 +3,7 @@ import { allWords } from "../../data/vocabData";
 
 const KEY = "ximending-da-hoc", known = new Set(allWords.map((w) => w.id));
 export const dots = new Map<string, HTMLButtonElement>(); // chấm tròn trên màn hình của từng từ
-export const focus = { id: null as string | null };
+export const focus = { id: null as string | null, open: null as string | null }; // open: từ đang mở thẻ
 export const order = [] as string[]; // các từ đang thấy được, gần trước xa sau
 
 export function loadLearned(): Set<string> {
