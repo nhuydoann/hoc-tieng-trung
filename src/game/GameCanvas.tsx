@@ -1,10 +1,11 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { PerformanceMonitor, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { attach } from "./input";
+import { file } from "./assets";
+import { attach, input, resetInput } from "./input";
 import People from "./people/People";
 import TalkLayer from "./people/TalkLayer";
 import Player, { playerAt } from "./player/Player";
@@ -13,6 +14,7 @@ import Moves from "./ui/Moves";
 import { placeAt, type Place } from "./ui/places";
 import Shops from "./shops/Shops";
 import Finder from "./words/Finder";
+import { hush } from "./words/speak";
 import WordLayer from "./words/WordLayer";
 import World from "./world/World";
 import s from "./game.module.css";
@@ -31,7 +33,26 @@ function Report({ onPlace, onFps }: { onPlace: (p: Place) => void; onFps: (n: nu
   return null;
 }
 
-export default function GameCanvas({ onExit }: { onExit: () => void }) {
+// Khi game bị gỡ ra: trả lại bộ nhớ của card đồ họa (hình khối, màu, ảnh dán, khung xương) và quên các model đã tải
+function Cleaner() {
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const models = [file("player.glb"), file("people.glb")];
+    return () => {
+      const done = new Set<unknown>();
+      const free = (x: unknown) => { const d = x as { dispose?: () => void } | null; if (d && !done.has(d)) { done.add(d); d.dispose?.(); } };
+      scene.traverse((o) => {
+        const m = o as THREE.SkinnedMesh;
+        free(m.geometry); free(m.skeleton);
+        for (const k of [m.material].flat()) { if (!k) continue; for (const v of Object.values(k)) if (v instanceof THREE.Texture) free(v); free(k); }
+      });
+      for (const path of models) useGLTF.clear(path);
+    };
+  }, [scene]);
+  return null;
+}
+
+export default function GameCanvas({ box, cover, active, onExit }: { box: string; cover: boolean; active: boolean; onExit?: () => void }) {
   const frame = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [dpr, setDpr] = useState(1.5);
@@ -46,17 +67,28 @@ export default function GameCanvas({ onExit }: { onExit: () => void }) {
 
   useEffect(() => {
     const el = frame.current!;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const detach = attach(el);
     const timer = setTimeout(() => setHint(false), 12000);
-    return () => { detach(); clearTimeout(timer); document.body.style.overflow = overflow; };
+    const away = () => { if (document.hidden) hush(); }; // chuyển sang thẻ khác của trình duyệt thì ngừng đọc
+    document.addEventListener("visibilitychange", away);
+    return () => { detach(); clearTimeout(timer); document.removeEventListener("visibilitychange", away); hush(); resetInput(); };
   }, []);
+  useEffect(() => { // phủ cả màn hình thì trang phía sau không cuộn theo
+    if (!cover || !active) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = before; };
+  }, [cover, active]);
+  useEffect(() => { // tạm dừng: ngừng đọc, thả hết phím
+    input.paused = !active;
+    if (!active) { hush(); input.keys.clear(); input.stick.x = input.stick.y = 0; }
+    return () => { input.paused = false; };
+  }, [active]);
 
   return (
-    <div ref={frame} className={s.full}>
+    <div ref={frame} className={active ? box : `${box} ${s.paused}`}>
       <Canvas
-        dpr={dpr} camera={{ fov: 55, near: 0.1, far: 260 }} gl={{ antialias: true, powerPreference: "high-performance" }}
+        frameloop={active ? "always" : "never"} dpr={dpr} camera={{ fov: 55, near: 0.1, far: 260 }} gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1.05; }}
       >
         {/* Máy yếu thì tự giảm độ nét để vẫn mượt */}
@@ -67,13 +99,14 @@ export default function GameCanvas({ onExit }: { onExit: () => void }) {
           <Player onReady={done} />
           <People onLost={endTalk} />
           <Finder onOpen={setWord} onTalk={talkTo} onNear={setNear} />
+          <Cleaner />
           <Report onPlace={setPlace} onFps={setFps} />
         </Suspense>
       </Canvas>
       <WordLayer open={word} setOpen={setWord} near={near} talking={who !== null} onTalk={talkTo} />
       {who && <TalkLayer key={who} id={who} onClose={endTalk} />}
       {!ready && <p className={s.loading}>Đang mở phố…</p>}
-      <button data-ui className={s.button} onClick={onExit}><span lang="zh-TW">離開</span> Thoát</button>
+      {onExit && <button data-ui className={s.button} onClick={onExit}><span lang="zh-TW">離開</span> Thoát</button>}
       {ready && <div className={s.place} aria-live="polite"><b lang="zh-TW">{place.zh}</b><span>{place.py} · {place.vi}</span></div>}
       {ready && <div className={s.fps}>{fps} hình/giây</div>}
       {ready && hint && !word && !who && <p className={s.hint}>Gạt nút tròn để đi, kéo một ngón để nhìn quanh. Chạm vào món đồ để học từ, chạm vào người để nói chuyện. Bàn phím: Shift chạy, phím cách nhảy, E nói chuyện, F mở thẻ.</p>}

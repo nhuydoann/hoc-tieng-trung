@@ -3,6 +3,7 @@
 // Khung hội thoại: người đó nói gì, bạn chọn câu trả lời.
 import { useEffect, useRef, useState } from "react";
 import { talks, type Line } from "../../data/dialogues";
+import { forGame } from "../input";
 import { hush, speak } from "../words/speak";
 import { talk } from "./state";
 import s from "./talk.module.css";
@@ -19,7 +20,7 @@ export default function TalkLayer({ id, onClose }: { id: string; onClose: () => 
   const say = (zh: string, them = false) => { setPlaying(zh); if (them) talk.line = performance.now(); setNote(speak(zh, () => setPlaying((p) => (p === zh ? null : p)))); };
   const answer = (i: number) => { const a = step.ask?.[i]; if (!a) return; hush(); setPlaying(null); setMine([a[0], a[1], a[2]]); setAt(a[3]); };
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === "Escape") onClose(); const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code); if (n) answer(Number(n[1]) - 1); };
+    const key = (e: KeyboardEvent) => { if (e.repeat || !forGame(e)) return; if (e.code === "Escape") onClose(); const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code); if (n) answer(Number(n[1]) - 1); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });

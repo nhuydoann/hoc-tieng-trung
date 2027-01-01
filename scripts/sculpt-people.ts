@@ -1,4 +1,4 @@
-// Nặn các mảnh ghép cho người bán hàng và người đi đường, lưu thành public/models/people.glb.
+// Nặn các mảnh ghép cho người bán hàng và người đi đường, lưu thành public/ximending/people.glb.
 // Mỗi mảnh (kiểu tóc, áo, tạp dề, mũ…) là một hình riêng. Game chọn mảnh và tô màu cho từng người, xem src/data/people.ts.
 // Màu trong file không phải màu thật: đỏ = màu chính, lục = chỗ khuất bóng, lam = chỗ ửng hồng.
 // Chạy lại khi muốn đổi: npx tsx scripts/sculpt-people.ts
@@ -217,5 +217,5 @@ const json = { asset: { version: "2.0", generator: "scripts/sculpt-people.ts" },
 let text = Buffer.from(JSON.stringify(json)); text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)]);
 const a12 = Buffer.alloc(12), h1 = Buffer.alloc(8), h2 = Buffer.alloc(8);
 a12.write("glTF", 0); a12.writeUInt32LE(2, 4); a12.writeUInt32LE(28 + text.length + size, 8); h1.writeUInt32LE(text.length, 0); h1.write("JSON", 4); h2.writeUInt32LE(size, 0); h2.writeUInt32LE(0x004e4942, 4);
-writeFileSync(process.argv[2] ?? "public/models/people.glb", Buffer.concat([a12, h1, text, h2, ...out]));
+writeFileSync(process.argv[2] ?? "public/ximending/people.glb", Buffer.concat([a12, h1, text, h2, ...out]));
 console.log("dung lượng", Math.round((28 + text.length + size) / 1024), "KB");

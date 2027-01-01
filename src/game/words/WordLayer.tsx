@@ -4,6 +4,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { talks } from "../../data/dialogues";
 import { allWords, type Word } from "../../data/vocabData";
+import { forGame } from "../input";
 import { hush, speak, warmUp } from "./speak";
 import { dots, focus, loadLearned, saveLearned } from "./state";
 import s from "./words.module.css";
@@ -62,7 +63,7 @@ export default function WordLayer({ open, setOpen, near, talking, onTalk }: { op
   useEffect(() => { focus.open = open; return () => { focus.open = null; }; }, [open]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.repeat || talking) return;
+      if (e.repeat || talking || !forGame(e)) return;
       if (e.code === "Escape") setOpen(null);
       if (e.code === "KeyE" && !open && focus.person) { onTalk(focus.person); return; } // E: nói chuyện với người đứng gần
       if (e.code === "KeyE" || e.code === "KeyF") setOpen(open ? null : focus.id); // không có ai thì mở thẻ của món đang sáng. F luôn là mở thẻ

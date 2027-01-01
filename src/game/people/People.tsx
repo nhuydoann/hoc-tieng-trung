@@ -7,12 +7,13 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { routes } from "../../data/mapLayout";
 import { keepers, walkers, type Look } from "../../data/people";
+import { file } from "../assets";
 import { playerAt } from "../player/Player";
 import { assemble, type Raw } from "./assemble";
 import { bones as table, S } from "./rig";
 import { crowd, talk, type Body } from "./state";
 
-const MODEL = "/models/people.glb"; // tạo bởi scripts/sculpt-people.ts
+const MODEL = "people.glb"; // trong public/ximending, tạo bởi scripts/sculpt-people.ts
 const FAR = 11; // xa hơn mức này (mét) thì dùng bản ít chi tiết cho nhẹ máy
 const turn = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 const gap = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -63,7 +64,7 @@ const paths = routes.map(({ pts }) => {
 const SIDE = 0.4; // luôn đi lệch về bên phải để hai người ngược chiều không đụng nhau
 
 export default function People({ onLost }: { onLost: () => void }) {
-  const { scene } = useGLTF(MODEL, false, false);
+  const { scene } = useGLTF(file(MODEL), false, false);
   const shade = useRef<THREE.InstancedMesh>(null);
   const people = useMemo(() => {
     const parts: Record<string, Raw> = {};

@@ -5,11 +5,19 @@ export const input = {
   yaw: 0.74, // hướng camera quanh nhân vật
   pitch: 0.09,
   zoom: 5.4,
+  paused: false,
   run: false, // nút chạy nhanh trên màn hình đang bật
   jumpAt: -1, // lúc vừa bấm nhảy
   tap: null as ((x: number, y: number) => void) | null, // chạm nhanh một cái vào màn hình
   mouse: null as { x: number; y: number } | null, // vị trí chuột, chỉ có trên máy tính
 };
+// Trả mọi thứ về như lúc mới vào phố
+export function resetInput() {
+  Object.assign(input, { yaw: 0.74, pitch: 0.09, zoom: 5.4, run: false, jumpAt: -1, tap: null, mouse: null });
+  input.stick.x = input.stick.y = 0; input.keys.clear();
+}
+// Phím này có phải dành cho game không? Không, nếu đang tạm dừng hoặc đang gõ chữ ở chỗ khác trên trang
+export const forGame = (e: KeyboardEvent) => !input.paused && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)));
 export const jump = () => { input.jumpAt = performance.now(); };
 export const running = () => input.run || input.keys.has("ShiftLeft") || input.keys.has("ShiftRight");
 
@@ -63,11 +71,12 @@ export function attach(el: HTMLElement) {
   const wheel = (e: WheelEvent) => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.001)); };
   const onButton = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target.matches("button:focus-visible"); // đang dùng bàn phím để bấm nút
   const keyDown = (e: KeyboardEvent) => {
+    if (!forGame(e)) return;
     if (MOVE[e.code]) { e.preventDefault(); input.keys.add(e.code); }
     if (e.code === "ShiftLeft" || e.code === "ShiftRight") input.keys.add(e.code);
     if (e.code === "Space" && !onButton(e)) { e.preventDefault(); if (!e.repeat) jump(); }
   };
-  const keyUp = (e: KeyboardEvent) => { input.keys.delete(e.code); if (e.code === "Space" && !onButton(e)) e.preventDefault(); };
+  const keyUp = (e: KeyboardEvent) => { input.keys.delete(e.code); if (e.code === "Space" && forGame(e) && !onButton(e)) e.preventDefault(); };
   (document.activeElement as HTMLElement | null)?.blur(); // để phím cách không bấm lại nút Vào phố
   el.addEventListener("pointerdown", down);
   el.addEventListener("pointermove", move);

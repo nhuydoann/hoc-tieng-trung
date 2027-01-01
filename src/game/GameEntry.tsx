@@ -1,16 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import Zh from "../../components/zh";
-import Trouble from "./ui/Trouble";
-import s from "./game.module.css";
-
-// Chỉ tải phần 3D khi người chơi bấm vào phố, các trang khác không bị nặng
-const GameCanvas = dynamic(() => import("./GameCanvas"), {
-  ssr: false,
-  loading: () => <div className={s.full}><p className={s.loading}>Đang mở phố…</p></div>,
-});
+import { XimendingGame } from "../index";
+import s from "./entry.module.css";
 
 export default function GameEntry() {
   const [playing, setPlaying] = useState(false);
@@ -25,7 +18,7 @@ export default function GameEntry() {
           <span lang="zh-TW">開始</span> Vào phố
         </button>
       </div>
-      {playing && <Trouble onExit={() => setPlaying(false)}><GameCanvas onExit={() => setPlaying(false)} /></Trouble>}
+      {playing && <XimendingGame onExit={() => setPlaying(false)} />}
     </>
   );
 }

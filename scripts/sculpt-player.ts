@@ -1,4 +1,4 @@
-// Nặn nhân vật đi trong phố rồi lưu thành public/models/player.glb.
+// Nặn nhân vật đi trong phố rồi lưu thành public/ximending/player.glb.
 // Chạy lại khi muốn đổi dáng hoặc quần áo: npx tsx scripts/sculpt-player.ts
 // Đầu dùng đúng "fixed head base" của Mini (lib/character3d/head.ts). Cao 3 đầu, tổng 1,75 m.
 import { writeFileSync } from "fs";
@@ -310,4 +310,4 @@ let text = Buffer.from(JSON.stringify(json)); text = Buffer.concat([text, Buffer
 const head12 = Buffer.alloc(12), h1 = Buffer.alloc(8), h2 = Buffer.alloc(8);
 head12.write("glTF", 0); head12.writeUInt32LE(2, 4); head12.writeUInt32LE(12 + 8 + text.length + 8 + size, 8);
 h1.writeUInt32LE(text.length, 0); h1.write("JSON", 4); h2.writeUInt32LE(size, 0); h2.writeUInt32LE(0x004e4942, 4);
-writeFileSync(process.argv[2] ?? "public/models/player.glb", Buffer.concat([head12, h1, text, h2, ...chunks]));
+writeFileSync(process.argv[2] ?? "public/ximending/player.glb", Buffer.concat([head12, h1, text, h2, ...chunks]));

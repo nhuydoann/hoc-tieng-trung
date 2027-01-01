@@ -5,12 +5,13 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { spawn } from "../../data/mapLayout";
+import { file } from "../assets";
 import { input, movement, running } from "../input";
 import { resolve, roomAt, sight } from "./collision";
 import { rooms } from "../../data/interiors";
 import { crowd, talk } from "../people/state";
 
-const MODEL = "/models/player.glb"; // tạo bởi scripts/sculpt-player.ts, cao 1,75 m
+const MODEL = "player.glb"; // trong public/ximending, tạo bởi scripts/sculpt-player.ts, cao 1,75 m
 const SPEED = 3.1; // mét mỗi giây
 const RUN = 5.8; // khi chạy nhanh
 const STRIDE = 1.55, RUN_STRIDE = 2.5; // mỗi hai bước đi được bao nhiêu mét
@@ -21,7 +22,7 @@ export const playerAt = { x: spawn.x, z: spawn.z, room: null as string | null };
 const turn = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 
 export default function Player({ onReady }: { onReady: () => void }) {
-  const { scene } = useGLTF(MODEL, false, false);
+  const { scene } = useGLTF(file(MODEL), false, false);
   const root = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), shadow = useRef<THREE.Mesh>(null);
   const s = useRef({ x: spawn.x, z: spawn.z, angle: Math.atan2(spawn.face[0], spawn.face[1]), speed: 0, run: 0, pace: SPEED, y: 0, vy: 0, air: 0, land: 0, talk: 0, phase: 0, time: 0, blink: 2, dist: 5.4, look: new THREE.Vector3() });
 
