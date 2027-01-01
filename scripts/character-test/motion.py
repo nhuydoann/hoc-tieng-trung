@@ -44,7 +44,9 @@ class Rig:
         for n in self.names:
             p = self.parents[n]
             if n[:-1] in ("leg", "shin", "foot", "toe") or n in SPRING: continue
-            local = euler(pose.get(n, (0, 0, 0))); move = np.array(pose.get("@" + n, (0, 0, 0)), float) * ((0.7 if self.tall else 1, self.g, self.g) if n == "hips" else 1)
+            local = euler(pose.get(n, (0, 0, 0)));
+            if self.tall and n[:-1] == "arm": local = rz(0.1 if n == "armL" else -0.1) @ local  # tay dài hơn nên dang thêm một chút để không chạm gấu áo
+            move = np.array(pose.get("@" + n, (0, 0, 0)), float) * ((0.7 if self.tall else 1, self.g, self.g) if n == "hips" else 1)
             if p is None: out[n] = (local, r[n] + move)
             else: P = out[p]; out[n] = (P[0] @ local, P[1] + P[0] @ (r[n] - r[p] + move))
         for s in "LR":
