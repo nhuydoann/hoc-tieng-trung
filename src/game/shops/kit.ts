@@ -96,7 +96,11 @@ export class Kit {
     });
   }
   // Các mặt có tủ kính nhìn ra phố
-  glassSides(b: Building): P[] { return b.id === "xingfutang" ? [[0, -1], [-1, 0], [-Math.SQRT1_2, -Math.SQRT1_2]] : [b.door!.out]; }
+  glassSides(b: Building): P[] {
+    if (b.id === "xingfutang") return [[0, -1], [-1, 0], b.door!.out];
+    if (b.id === "popmart") return [[0, -1], [1, 0], b.door!.out];
+    return [b.door!.out];
+  }
 
   finish(size: number) {
     const map = this.sheet.finish(size, size, 320);

@@ -11,7 +11,9 @@ import { playerAt } from "../player/Player";
 import { signboard } from "../world/facade/draw";
 import { glow, painted } from "../world/paint";
 import type { Interior as InteriorParts } from "./kit";
+import { buildPopmart } from "./popmart";
 import { buildSeven } from "./seven";
+import { buildTiantianli, POTS } from "./tiantianli";
 import { buildXingfutang, WOK } from "./xingfutang";
 
 const SEE = 42; // xa hơn mức này (mét) thì không vẽ đồ bên trong, cho nhẹ máy
@@ -109,12 +111,15 @@ function AutoDoor({ shop }: { shop: Building }) {
   );
 }
 
-// Khói bốc lên từ chảo trân châu
+// Khói bốc lên từ chảo và nồi
 function Steam({ x, y, z }: { x: number; y: number; z: number }) {
   const puffs = useRef<THREE.Group>(null);
   const map = useMemo(glow, []);
   useFrame(({ clock }) => {
-    puffs.current?.children.forEach((o, i) => {
+    if (!puffs.current) return;
+    puffs.current.visible = Math.hypot(playerAt.x - x, playerAt.z - z) < 25;
+    if (!puffs.current.visible) return;
+    puffs.current.children.forEach((o, i) => {
       const t = (clock.elapsedTime * 0.28 + i / 6) % 1, s = o as THREE.Sprite;
       s.position.set(x + Math.sin(i * 2.3 + t * 4) * 0.1, y + 0.2 + t * 1.3, z + Math.cos(i * 1.7 + t * 3) * 0.08);
       s.scale.setScalar(0.35 + t * 0.75);
@@ -133,7 +138,10 @@ export default function Shops() {
     <>
       <Interior id="xingfutang" build={buildXingfutang} />
       <Interior id="seven" build={buildSeven} />
+      <Interior id="popmart" build={buildPopmart} />
+      <Interior id="tiantianli" build={buildTiantianli} />
       <Steam {...WOK} />
+      {POTS.map((p) => <Steam key={p.z} {...p} />)}
     </>
   );
 }

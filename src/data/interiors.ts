@@ -33,4 +33,41 @@ export const rooms: Record<string, Room> = {
       magazines: { rect: [19.4, -5.65, 21.1, -5.25], h: 1.15 },
     },
   },
+  popmart: {
+    ceiling: 3.3, zh: "POP MART", py: "mánghé diàn", vi: "Cửa hàng hộp mù",
+    pieces: {
+      statue: { rect: [-12.4, 10.1, -10.6, 11.9], h: 0.4 }, // mô hình khổng lồ giữa quán
+      shelfW: { rect: [-17.86, 6.5, -17.4, 15.9], h: 2.0 }, // kệ hộp mù
+      shelfS: { rect: [-16.7, 16.4, -9.7, 16.86], h: 2.0 }, // kệ trưng bày mô hình
+      islandA: { rect: [-15.6, 8.2, -14.5, 10.8], h: 0.9 }, // bàn hộp mù
+      islandB: { rect: [-15.6, 12.2, -14.5, 14.6], h: 0.9 },
+      window: { rect: [-6.75, 10.7, -6.2, 13.5], h: 0.9 }, // tủ kính nhìn ra phố
+      gacha: { rect: [-16.9, 5.3, -13.3, 5.85], h: 1.5 }, // dãy máy trứng đồ chơi
+      counter: { rect: [-9.5, 14.3, -6.2, 14.95], h: 1.0 }, // quầy tính tiền
+      gate: { rect: [-9.5, 14.95, -9.4, 16.4], h: 0.95 },
+      back: { rect: [-9.2, 16.45, -6.2, 16.86], h: 0.95 },
+    },
+  },
+  tiantianli: {
+    ceiling: 3.3, zh: "天天利美食坊", py: "Tiāntiānlì Měishífāng", vi: "Quán cơm Đài Loan",
+    pieces: {
+      counter: { rect: [-24.95, -9.5, -24.25, -5.3], h: 1.0 }, // quầy bếp mở
+      counterN: { rect: [-26.86, -10.2, -24.25, -9.5], h: 1.0 },
+      stove: { rect: [-26.86, -9.4, -26.2, -5.5], h: 0.85 },
+      fridge: { rect: [-26.86, -12.5, -26.15, -11.1], h: 1.95 }, // tủ nước tự lấy
+      side: { rect: [-26.86, -14.86, -25.0, -14.25], h: 0.95 }, // kệ canh, đũa muỗng
+      tableA: { rect: [-20.3, -8.0, -19.1, -7.25], h: 0.75 },
+      tableB: { rect: [-20.3, -10.7, -19.1, -9.95], h: 0.75 },
+      tableC: { rect: [-20.3, -13.4, -19.1, -12.65], h: 0.75 },
+      tableD: { rect: [-23.9, -13.4, -22.7, -12.65], h: 0.75 },
+    },
+  },
 };
+
+// Ghế đẩu: mỗi bàn bốn cái, hai bên bàn
+for (const t of ["A", "B", "C", "D"]) {
+  const [x1, z1, x2, z2] = rooms.tiantianli.pieces[`table${t}`].rect;
+  [[x1 + 0.3, z1 - 0.3], [x2 - 0.3, z1 - 0.3], [x1 + 0.3, z2 + 0.3], [x2 - 0.3, z2 + 0.3]].forEach(([x, z], i) => {
+    rooms.tiantianli.pieces[`stool${t}${i}`] = { rect: [x - 0.15, z - 0.15, x + 0.15, z + 0.15], h: 0.45 };
+  });
+}
