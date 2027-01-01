@@ -58,7 +58,7 @@ function Interior({ id, build }: { id: string; build: () => InteriorParts }) {
   // Nắp trên trần: chỉ hiện khi ở trong quán, để không thấy khoảng hở phía trên
   const lid = useMemo(() => {
     const xs = shop.poly.map((p) => p[0]), zs = shop.poly.map((p) => p[1]), c = rooms[id].ceiling, x1 = Math.min(...xs), x2 = Math.max(...xs), z1 = Math.min(...zs), z2 = Math.max(...zs);
-    return new THREE.BoxGeometry(x2 - x1 + 1, 4, z2 - z1 + 1).translate((x1 + x2) / 2, c + 2.02, (z1 + z2) / 2);
+    return new THREE.BoxGeometry(x2 - x1 - 0.1, 4, z2 - z1 - 0.1).translate((x1 + x2) / 2, c + 2.02, (z1 + z2) / 2);
   }, [shop, id]);
   useFrame(() => {
     if (group.current) group.current.visible = Math.hypot(playerAt.x - door.x, playerAt.z - door.z) < SEE;
